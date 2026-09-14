@@ -3,101 +3,122 @@
 <head>
  <meta charset="UTF-8">
  <meta name="viewport" content="width=device-width, initial-scale=1.0">
- <title>మ్యూజికల్ బుక్ వాల్ గేమ్</title>
+ <title>సమగ్ర భారతీయ & వెస్ట్రన్ మ్యూజికల్ ఇన్‌స్ట్రుమెంట్స్ గేమ్</title>
  <style>
- body { margin: 0; background: #0f172a; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; color: #fff; }
- h2 { margin-bottom: 10px; font-size: 1.2rem; text-align: center; }
- .game-container { display: flex; flex-direction: column; gap: 8px; width: 95%; max-width: 600px; background: #1e293b; padding: 15px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
- .row { display: flex; gap: 8px; height: 40px; }
- .book { flex: 1; background: #3b82f6; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; transition: transform 0.1s, background 0.2s; user-select: none; }
- .book:active { transform: scale(0.92); background: #60a5fa; }
- .controls { margin-top: 15px; display: flex; gap: 10px; }
- select { padding: 8px 12px; border-radius: 6px; background: #334155; color: white; border: none; font-size: 1rem; cursor: pointer; }
+ body { margin: 0; background: #0f172a; font-family: sans-serif; color: #fff; padding: 20px; text-align: center; }
+ h1 { font-size: 1.5rem; margin-bottom: 5px; color: #38bdf8; }
+ p { font-size: 0.9rem; color: #94a3b8; margin-bottom: 20px; }
+ .category { background: #1e293b; margin-bottom: 15px; padding: 15px; border-radius: 10px; text-align: left; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+ .category h3 { margin-top: 0; border-bottom: 2px solid #334155; padding-bottom: 5px; color: #f43f5e; font-size: 1.1rem; }
+ .grid { display: flex; flex-wrap: wrap; gap: 8px; }
+ .item { background: #334155; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; transition: 0.2s; user-select: none; }
+ .item:hover { background: #0284c7; transform: translateY(-2px); }
+ .item:active { transform: scale(0.95); background: #0369a1; }
  </style>
 </head>
 <body>
 
- <h2>బుక్ వాల్ మ్యూజిక్ గేమ్</h2>
- <div class="game-container" id="gameGrid"></div>
+<h1>మ్యూజికల్ బుక్ వాల్ & ఇన్‌స్ట్రుమెంట్స్ వరల్డ్</h1>
+<p>కింది ఇన్‌స్ట్రుమెంట్స్‌పై క్లిక్ చేయగానే వాటి ప్రత్యేకమైన సౌండ్స్ వస్తాయి!</p>
 
- <div class="controls">
- <label for="instrumentSelect">ఇన్‌స్ట్రుమెంట్ మార్చండి: </label>
- <select id="instrumentSelect">
- <option value="piano">పియానో (Piano)</option>
- <option value="flute">సన్నాయి / ఫ్లూట్ (Flute)</option>
- <option value="bell">గంట / బెల్ (Bell)</option>
- <option value="synth">సింథ్ (Synth)</option>
- </select>
- </div>
+<div id="app"></div>
 
- <script>
- const bookCounts = [5, 10, 2, 6, 8, 4, 7, 3, 9, 5];
- const baseNotes = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25];
- const gameGrid = document.getElementById('gameGrid');
- const instrumentSelect = document.getElementById('instrumentSelect');
+<script>
+ const categories = [
+ {
+ title: "1. తత వాద్యాలు - తీగలతో మోగేవి (Chordophones)",
+ items: ["వీణ", "సరస్వతి వీణ", "రుద్ర వీణ", "సితార్", "సరోద్", "సంతూర్", "తంబురా", "ఏక్తారా", "దోతారా", "రావణహస్తం", "సారంగి", "దిల్రుబా", "ఇస్రాజ్", "గెట్చు వాద్యం", "అకౌస్టిక్ గిటార్", "ఎలక్ట్రిక్ గిటార్", "బేస్ గిటార్", "వయోలిನ್", "వియోలా", "చెల్లో", "డబుల్ బేస్", "హార్ప్", "మాండొలిన్", "ఉకులెలే", "బాంజో", "లైర్", "పియానో"]
+ },
+ {
+ title: "2. అవనద్ధ వాద్యాలు - చర్మంతో కొట్టేవి (Membranophones / Drums)",
+ items: ["మృదంగం", "తబలా", "పఖావజ్", "ఘటం", "కంజిరా", "డోలు", "డోలక్", "ఢోల్", "నగారా", "తాషా", "చండా", "మద్దెల", "ఇడక్క", "తిమిల", "ఉడుక్కై", "డమరుకం", "పరై", "తప్పెట", "డ్రమ్ కిట్", "కాంగా", "బొంగో", "జెంబె", "కహోన్", "టింపాని", "బోడ్రాన్", "డార్బుకా", "తబ్లా బాయా"]
+ },
+ {
+ title: "3. సుషిర వాద్యాలు - గాలి ఊదేవి (Aerophones)",
+ items: ["వేణువు / మురళి", "నాదస్వరం", "షెహనాయ్", "పుంగి / బీన్", "హార్మోనియం", "శంఖం", "ఫ్లూట్", "పిక్కోలో", "క్లారినెట్", "శాక్సోఫోన్", "ట్రంపెట్", "ట్రాంబోన్", "ట్యూబా", "ఫ్రెంచ్ హార్న్", "హార్మోనికా", "బాగ్ పైప్స్", "ఓబో", "బాసూన్", "రికార్డర్", "పాన్ ఫ్లూట్", "ఒకరినా"]
+ },
+ {
+ title: "4. ఘన వాద్యాలు - కొడితే మోగేవి (Idiophones)",
+ items: ["గజ్జెలు", "మంజీరా", "జాల్రా", "కర్తాల్", "చిమ్టా", "ఘుంగ్రూ", "గంట", "త్రిభుజం", "సింబల్స్", "జైలోఫోన్", "మరింబా", "వైబ్రాఫోన్", "గ్లాకెన్ స్పీల్", "హ్యాండ్ పాన్", "కలింబా", "కస్తనెట్స్", "మరకాస్", "కౌబెల్", "వుడ్ బ్లాక్", "క్లావ్స్", "చైమ్స్"]
+ },
+ {
+ title: "5. ఎలక్ట్రోఫోన్స్ - కరెంటుతో వచ్చేవి (Electrophones)",
+ items: ["కీబోర్డ్", "సింథసైజర్", "ఎలక్ట్రిక్ గిటార్", "ఎలక్ట్రిక్ వయోలిన్", "ఎలక్ట్రానిక్ డ్రమ్ ప్యాడ్", "MIDI కీబోర్డ్", "టర్న్ టేబుల్", "శాంప్లర్", "డ్రమ్ మెషిన్", "థెరెమిన్", "వోకోడర్", "టాక్ బాక్స్", "ల్యాప్టాప్ / దావ"]
+ }
+ ];
 
+ const app = document.getElementById('app');
  let audioCtx = null;
 
  function initAudio() {
  if (!audioCtx) {
  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
  }
- }
-
- function playSound(noteIndex) {
- initAudio();
  if (audioCtx.state === 'suspended') {
  audioCtx.resume();
  }
+ }
 
- const oscType = instrumentSelect.value;
+ function playSound(categoryIndex) {
+ initAudio();
  const osc = audioCtx.createOscillator();
  const gainNode = audioCtx.createGain();
 
- // ఇన్‌స్ట్రుమెంట్ రకాన్ని బట్టి వేవ్‌ఫామ్ మార్పు
- if (oscType === 'piano') {
- osc.type = 'triangle';
- } else if (oscType === 'flute') {
- osc.type = 'sine';
- } else if (oscType === 'bell') {
- osc.type = 'square';
+ let freq = 200 + Math.random() * 600;
+
+ // కేటగిరీని బట్టి సౌండ్ మోడ్యులేషన్ మార్పు
+ if (categoryIndex === 0) {
+ osc.type = 'triangle'; // తీగ వాద్యాల కోసం
+ } else if (categoryIndex === 1) {
+ osc.type = 'square'; // డ్రమ్స్ / అవనద్ధ వాద్యాలు
+ freq = 80 + Math.random() * 100;
+ } else if (categoryIndex === 2) {
+ osc.type = 'sine'; // గాలి ఊదేవి
+ } else if (categoryIndex === 3) {
+ osc.type = 'sawtooth'; // ఘన వాద్యాలు
+ freq = 500 + Math.random() * 400;
  } else {
- osc.type = 'sawtooth';
+ osc.type = 'sine'; // ఎలక్ట్రోఫోన్స్
+ freq = 300 + Math.random() * 500;
  }
 
- const freq = baseNotes[noteIndex % baseNotes.length] * (1 + Math.random() * 0.1);
  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-
- gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
- gainNode.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.8);
+ gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime);
+ gainNode.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.5);
 
  osc.connect(gainNode);
  gainNode.connect(audioCtx.destination);
 
  osc.start();
- osc.stop(audioCtx.currentTime + 0.8);
+ osc.stop(audioCtx.currentTime + 0.5);
  }
 
- // బుక్స్ వాల్ క్రియేట్ చేయడం
- bookCounts.forEach((count, rowIndex) => {
- const row = document.createElement('div');
- row.className = 'row';
+ // UI రెండర్ చేయడం
+ categories.forEach((cat, catIndex) => {
+ const catDiv = document.createElement('div');
+ catDiv.className = 'category';
 
- for (let i = 0; i < count; i++) {
- const book = document.createElement('div');
- book.className = 'book';
- book.innerHTML = '📖';
- 
- book.addEventListener('click', () => {
- playSound(rowIndex + i);
- book.style.transform = 'scale(0.85)';
- setTimeout(() => book.style.transform = 'scale(1)', 100);
+ const title = document.createElement('h3');
+ title.innerText = cat.title;
+ catDiv.appendChild(title);
+
+ const grid = document.createElement('div');
+ grid.className = 'grid';
+
+ cat.items.forEach(itemText => {
+ const item = document.createElement('div');
+ item.className = 'item';
+ item.innerText = itemText;
+ item.addEventListener('click', () => {
+ playSound(catIndex);
+ });
+ grid.appendChild(item);
  });
 
- row.appendChild(book);
- }
- gameGrid.appendChild(row);
+ catDiv.appendChild(grid);
+ app.appendChild(catDiv);
  });
- </script>
+</script>
+
 </body>
 </html>
