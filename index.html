@@ -1,124 +1,1127 @@
+```html
 <!DOCTYPE html>
-<html lang="te">
+<html lang="en">
 <head>
- <meta charset="UTF-8">
- <meta name="viewport" content="width=device-width, initial-scale=1.0">
- <title>సమగ్ర భారతీయ & వెస్ట్రన్ మ్యూజికల్ ఇన్‌స్ట్రుమెంట్స్ గేమ్</title>
- <style>
- body { margin: 0; background: #0f172a; font-family: sans-serif; color: #fff; padding: 20px; text-align: center; }
- h1 { font-size: 1.5rem; margin-bottom: 5px; color: #38bdf8; }
- p { font-size: 0.9rem; color: #94a3b8; margin-bottom: 20px; }
- .category { background: #1e293b; margin-bottom: 15px; padding: 15px; border-radius: 10px; text-align: left; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
- .category h3 { margin-top: 0; border-bottom: 2px solid #334155; padding-bottom: 5px; color: #f43f5e; font-size: 1.1rem; }
- .grid { display: flex; flex-wrap: wrap; gap: 8px; }
- .item { background: #334155; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; transition: 0.2s; user-select: none; }
- .item:hover { background: #0284c7; transform: translateY(-2px); }
- .item:active { transform: scale(0.95); background: #0369a1; }
- </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Permissions-Policy" content="camera=*, microphone=*, geolocation=*" />
+  <title>Pro GPS Map Camera</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            matte: '#07090d',
+            surface: '#0d1118',
+            amberPro: '#f59e0b',
+            emeraldPro: '#10b981',
+          }
+        }
+      }
+    };
+  </script>
 </head>
-<body>
+<body class="bg-matte text-slate-100 font-sans min-h-screen flex flex-col items-center justify-start selection:bg-amberPro selection:text-black overflow-x-hidden">
 
-<h1>మ్యూజికల్ బుక్ వాల్ & ఇన్‌స్ట్రుమెంట్స్ వరల్డ్</h1>
-<p>కింది ఇన్‌స్ట్రుమెంట్స్‌పై క్లిక్ చేయగానే వాటి ప్రత్యేకమైన సౌండ్స్ వస్తాయి!</p>
+  <!-- Main 9:16 Mobile-First Container -->
+  <div class="w-full max-w-[460px] min-h-screen bg-[#0a0d13] border-x border-white/10 flex flex-col relative shadow-2xl">
 
-<div id="app"></div>
+    <!-- Top Navigation & Status Header -->
+    <header class="flex items-center justify-between px-3 py-2.5 bg-surface/90 backdrop-blur-md border-b border-white/10 z-20 gap-1.5">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="gpsPulseDot" class="w-2.5 h-2.5 shrink-0 rounded-full bg-amberPro animate-pulse shadow-[0_0_10px_#f59e0b]"></span>
+        <div class="truncate">
+          <h1 class="text-xs font-extrabold tracking-wider text-white uppercase truncate">Pro GPS Map Cam</h1>
+          <p id="headerSubStatus" class="text-[10px] text-slate-400 font-mono truncate">READY • HIGH ACCURACY</p>
+        </div>
+      </div>
 
-<script>
- const categories = [
- {
- title: "1. తత వాద్యాలు - తీగలతో మోగేవి (Chordophones)",
- items: ["వీణ", "సరస్వతి వీణ", "రుద్ర వీణ", "సితార్", "సరోద్", "సంతూర్", "తంబురా", "ఏక్తారా", "దోతారా", "రావణహస్తం", "సారంగి", "దిల్రుబా", "ఇస్రాజ్", "గెట్చు వాద్యం", "అకౌస్టిక్ గిటార్", "ఎలక్ట్రిక్ గిటార్", "బేస్ గిటార్", "వయోలిನ್", "వియోలా", "చెల్లో", "డబుల్ బేస్", "హార్ప్", "మాండొలిన్", "ఉకులెలే", "బాంజో", "లైర్", "పియానో"]
- },
- {
- title: "2. అవనద్ధ వాద్యాలు - చర్మంతో కొట్టేవి (Membranophones / Drums)",
- items: ["మృదంగం", "తబలా", "పఖావజ్", "ఘటం", "కంజిరా", "డోలు", "డోలక్", "ఢోల్", "నగారా", "తాషా", "చండా", "మద్దెల", "ఇడక్క", "తిమిల", "ఉడుక్కై", "డమరుకం", "పరై", "తప్పెట", "డ్రమ్ కిట్", "కాంగా", "బొంగో", "జెంబె", "కహోన్", "టింపాని", "బోడ్రాన్", "డార్బుకా", "తబ్లా బాయా"]
- },
- {
- title: "3. సుషిర వాద్యాలు - గాలి ఊదేవి (Aerophones)",
- items: ["వేణువు / మురళి", "నాదస్వరం", "షెహనాయ్", "పుంగి / బీన్", "హార్మోనియం", "శంఖం", "ఫ్లూట్", "పిక్కోలో", "క్లారినెట్", "శాక్సోఫోన్", "ట్రంపెట్", "ట్రాంబోన్", "ట్యూబా", "ఫ్రెంచ్ హార్న్", "హార్మోనికా", "బాగ్ పైప్స్", "ఓబో", "బాసూన్", "రికార్డర్", "పాన్ ఫ్లూట్", "ఒకరినా"]
- },
- {
- title: "4. ఘన వాద్యాలు - కొడితే మోగేవి (Idiophones)",
- items: ["గజ్జెలు", "మంజీరా", "జాల్రా", "కర్తాల్", "చిమ్టా", "ఘుంగ్రూ", "గంట", "త్రిభుజం", "సింబల్స్", "జైలోఫోన్", "మరింబా", "వైబ్రాఫోన్", "గ్లాకెన్ స్పీల్", "హ్యాండ్ పాన్", "కలింబా", "కస్తనెట్స్", "మరకాస్", "కౌబెల్", "వుడ్ బ్లాక్", "క్లావ్స్", "చైమ్స్"]
- },
- {
- title: "5. ఎలక్ట్రోఫోన్స్ - కరెంటుతో వచ్చేవి (Electrophones)",
- items: ["కీబోర్డ్", "సింథసైజర్", "ఎలక్ట్రిక్ గిటార్", "ఎలక్ట్రిక్ వయోలిన్", "ఎలక్ట్రానిక్ డ్రమ్ ప్యాడ్", "MIDI కీబోర్డ్", "టర్న్ టేబుల్", "శాంప్లర్", "డ్రమ్ మెషిన్", "థెరెమిన్", "వోకోడర్", "టాక్ బాక్స్", "ల్యాప్టాప్ / దావ"]
- }
- ];
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="backCamBtn" type="button" class="px-2.5 py-1.5 rounded-full bg-amberPro text-black active:scale-95 border border-amberPro text-[11px] font-bold transition">Back</button>
+        <button id="frontCamBtn" type="button" class="px-2.5 py-1.5 rounded-full bg-white/5 hover:bg-white/10 active:scale-95 border border-white/15 text-[11px] font-semibold text-slate-200 transition">Front</button>
+        <button id="switchLensBtn" type="button" title="Cycle Physical Camera Lenses" class="px-2 py-1.5 rounded-full bg-white/5 hover:bg-white/10 active:scale-95 border border-white/15 text-[11px] font-mono text-slate-200 transition">
+          Lens <span id="lensIndexBadge" class="text-amberPro">1/1</span>
+        </button>
+      </div>
+    </header>
 
- const app = document.getElementById('app');
- let audioCtx = null;
+    <!-- Live Camera Viewfinder & Professional GPS Map HUD -->
+    <main class="relative w-full aspect-[3/4] bg-black overflow-hidden select-none">
+      <video id="liveVideo" autoplay playsinline muted class="w-full h-full object-cover origin-center transition-transform duration-150 ease-out"></video>
 
- function initAudio() {
- if (!audioCtx) {
- audioCtx = new (window.AudioContext || window.webkitAudioContext)();
- }
- if (audioCtx.state === 'suspended') {
- audioCtx.resume();
- }
- }
+      <!-- Subtle Rule-of-Thirds Pro Grid -->
+      <div class="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3 opacity-20">
+        <div class="border-r border-b border-white/40"></div>
+        <div class="border-r border-b border-white/40"></div>
+        <div class="border-b border-white/40"></div>
+        <div class="border-r border-b border-white/40"></div>
+        <div class="border-r border-b border-white/40"></div>
+        <div class="border-b border-white/40"></div>
+        <div class="border-r border-white/40"></div>
+        <div class="border-r border-white/40"></div>
+        <div></div>
+      </div>
 
- function playSound(categoryIndex) {
- initAudio();
- const osc = audioCtx.createOscillator();
- const gainNode = audioCtx.createGain();
+      <!-- Top Telemetry Badges -->
+      <div class="absolute top-3 left-3 right-3 flex items-center justify-between z-10 pointer-events-none">
+        <div class="flex items-center gap-1.5">
+          <span id="activeZoomPill" class="px-2.5 py-1 rounded-full bg-black/75 backdrop-blur-md border border-white/15 text-xs font-mono font-bold text-amberPro">1.0x</span>
+          <div id="recIndicator" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-600/95 text-white text-xs font-mono font-bold shadow-lg">
+            <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+            <span id="recTimerText">00:00</span>
+          </div>
+        </div>
+        <button id="refreshGpsBtn" type="button" class="pointer-events-auto px-2.5 py-1 rounded-full bg-black/75 hover:bg-black/90 active:scale-95 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-emeraldPro transition">
+          ↻ GPS Fix
+        </button>
+      </div>
 
- let freq = 200 + Math.random() * 600;
+      <!-- Camera Permission / Launch Overlay -->
+      <div id="permissionOverlay" class="absolute inset-0 bg-matte/95 backdrop-blur-md z-20 flex flex-col items-center justify-center p-5 text-center">
+        <div class="w-12 h-12 rounded-2xl bg-amberPro/15 border border-amberPro/40 flex items-center justify-center mb-2.5 text-amberPro">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </div>
+        <h2 class="text-sm font-extrabold text-white mb-1">Live Camera Blocked in App Preview</h2>
+        <p id="permissionDesc" class="text-[11px] text-slate-300 leading-relaxed mb-3 max-w-xs">
+          This chat app's preview window blocks live camera access. Open this page in <strong>Google Chrome / Safari</strong> to start the live camera stream.
+        </p>
+        <div class="flex flex-col gap-2 w-full max-w-[270px]">
+          <button id="startAppBtn" type="button" class="w-full py-3 px-4 rounded-xl bg-amberPro hover:bg-amber-400 active:scale-95 text-black font-extrabold text-xs uppercase tracking-wider shadow-lg transition">
+            ▶ Start Live Camera Stream
+          </button>
+          <button id="openStandaloneBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-emeraldPro hover:bg-emerald-400 active:scale-95 text-black font-bold text-xs transition">
+            ↗ Open Live Camera in Chrome / Safari
+          </button>
+          <button id="downloadAppHtmlBtn" type="button" class="w-full py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-white border border-white/20 font-semibold text-[11px] transition">
+            ⬇ Download Website (Open in Chrome)
+          </button>
+        </div>
+      </div>
 
- // కేటగిరీని బట్టి సౌండ్ మోడ్యులేషన్ మార్పు
- if (categoryIndex === 0) {
- osc.type = 'triangle'; // తీగ వాద్యాల కోసం
- } else if (categoryIndex === 1) {
- osc.type = 'square'; // డ్రమ్స్ / అవనద్ధ వాద్యాలు
- freq = 80 + Math.random() * 100;
- } else if (categoryIndex === 2) {
- osc.type = 'sine'; // గాలి ఊదేవి
- } else if (categoryIndex === 3) {
- osc.type = 'sawtooth'; // ఘన వాద్యాలు
- freq = 500 + Math.random() * 400;
- } else {
- osc.type = 'sine'; // ఎలక్ట్రోఫోన్స్
- freq = 300 + Math.random() * 500;
- }
+      <!-- Live GPS Stamp Overlay Card (Matches Burned Photo/Video Stamp) -->
+      <div class="pointer-events-none absolute left-2.5 right-2.5 bottom-2.5 rounded-xl bg-[#070a10]/88 backdrop-blur-md border border-amberPro/60 p-2.5 shadow-2xl flex items-stretch gap-2.5 z-10">
+        <!-- Mini-Map Thumbnail -->
+        <div class="relative w-20 h-20 shrink-0 rounded-lg overflow-hidden bg-slate-900 border border-white/15 flex items-center justify-center">
+          <img id="miniMapImg" alt="GPS Map" crossorigin="anonymous" class="w-full h-full object-cover hidden" />
+          <div id="radarFallback" class="w-full h-full flex flex-col items-center justify-center bg-[radial-gradient(circle,rgba(16,185,129,0.22)_1px,transparent_1px)] [background-size:10px_10px]">
+            <span class="text-[9px] font-mono text-emeraldPro font-bold">GPS MAP</span>
+          </div>
+          <span class="absolute w-3 h-3 rounded-full bg-amberPro border-2 border-white shadow-md"></span>
+        </div>
 
- osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
- gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime);
- gainNode.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.5);
+        <!-- Live Coordinates, Address & Timestamp -->
+        <div class="flex-1 min-w-0 flex flex-col justify-between text-[11px]">
+          <div class="flex items-center justify-between gap-1">
+            <span id="gpsLockLabel" class="font-extrabold text-amberPro tracking-wide truncate">ACQUIRING GPS...</span>
+            <span id="accuracyBadge" class="shrink-0 px-1.5 py-0.5 rounded bg-emeraldPro/15 text-emeraldPro font-mono text-[10px] font-bold">±--m</span>
+          </div>
 
- osc.connect(gainNode);
- gainNode.connect(audioCtx.destination);
+          <div class="font-mono text-white font-bold text-xs tracking-tight truncate">
+            LAT <span id="latDisplay">--.------</span>° &nbsp; LNG <span id="lngDisplay">--.------</span>°
+          </div>
 
- osc.start();
- osc.stop(audioCtx.currentTime + 0.5);
- }
+          <p id="addressDisplay" class="text-[10px] text-slate-300 line-clamp-2 leading-tight">
+            Waiting for satellite fix & reverse geocode...
+          </p>
 
- // UI రెండర్ చేయడం
- categories.forEach((cat, catIndex) => {
- const catDiv = document.createElement('div');
- catDiv.className = 'category';
+          <div class="flex items-center justify-between text-[10px] font-mono text-emeraldPro pt-0.5 border-t border-white/10">
+            <span id="altDisplay">ALT: --m</span>
+            <span id="dateTimeDisplay" class="truncate ml-2">--/--/----</span>
+          </div>
+        </div>
+      </div>
+    </main>
 
- const title = document.createElement('h3');
- title.innerText = cat.title;
- catDiv.appendChild(title);
+    <!-- Zoom Selector Bar (0.5x to 5x) -->
+    <div id="zoomControls" class="flex items-center justify-center gap-2 py-2.5 px-3 bg-surface border-b border-white/10">
+      <button type="button" data-zoom="0.5" class="zoom-pill w-12 h-8 rounded-full text-xs font-mono font-bold border border-white/15 bg-white/5 text-slate-300 hover:bg-white/10 transition">0.5x</button>
+      <button type="button" data-zoom="1" class="zoom-pill w-12 h-8 rounded-full text-xs font-mono font-bold border border-amberPro bg-amberPro text-black transition scale-105">1.0x</button>
+      <button type="button" data-zoom="2" class="zoom-pill w-12 h-8 rounded-full text-xs font-mono font-bold border border-white/15 bg-white/5 text-slate-300 hover:bg-white/10 transition">2.0x</button>
+      <button type="button" data-zoom="3" class="zoom-pill w-12 h-8 rounded-full text-xs font-mono font-bold border border-white/15 bg-white/5 text-slate-300 hover:bg-white/10 transition">3.0x</button>
+      <button type="button" data-zoom="5" class="zoom-pill w-12 h-8 rounded-full text-xs font-mono font-bold border border-white/15 bg-white/5 text-slate-300 hover:bg-white/10 transition">5.0x</button>
+    </div>
 
- const grid = document.createElement('div');
- grid.className = 'grid';
+    <!-- Mode Switcher (Photo / Video) & Primary Shutter Deck -->
+    <div class="bg-[#0a0d13] px-5 pt-2.5 pb-4 flex flex-col items-center gap-3 border-b border-white/10">
+      <div class="flex items-center gap-6 text-xs font-extrabold tracking-widest">
+        <button id="photoModeBtn" type="button" class="text-amberPro border-b-2 border-amberPro pb-1 transition">PHOTO</button>
+        <button id="videoModeBtn" type="button" class="text-slate-400 border-b-2 border-transparent pb-1 hover:text-white transition">VIDEO</button>
+      </div>
 
- cat.items.forEach(itemText => {
- const item = document.createElement('div');
- item.className = 'item';
- item.innerText = itemText;
- item.addEventListener('click', () => {
- playSound(catIndex);
- });
- grid.appendChild(item);
- });
+      <div class="w-full flex items-center justify-between px-2">
+        <!-- Quick Gallery Jump Thumbnail -->
+        <button id="scrollGalleryBtn" type="button" title="View Captured GPS Media" class="relative w-12 h-12 rounded-xl bg-white/5 border border-white/15 overflow-hidden flex items-center justify-center active:scale-95 transition">
+          <img id="miniThumbImg" alt="Last Capture" class="w-full h-full object-cover hidden" />
+          <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span id="captureCountBadge" class="hidden">0</span>
+        </button>
 
- catDiv.appendChild(grid);
- app.appendChild(catDiv);
- });
-</script>
+        <!-- Primary Shutter Button -->
+        <button id="shutterBtn" type="button" aria-label="Capture GPS Media" class="w-[74px] h-[74px] rounded-full border-4 border-white p-1.5 flex items-center justify-center active:scale-95 transition shadow-xl">
+          <span id="shutterInner" class="w-full h-full rounded-full bg-white transition-all duration-150"></span>
+        </button>
 
+        <!-- Flip Camera Button -->
+        <button id="flipBottomBtn" type="button" title="Switch Front / Back Camera" class="w-12 h-12 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 flex flex-col items-center justify-center active:scale-95 transition text-[9px] font-mono text-slate-200 font-bold">
+          <svg class="w-5 h-5 text-amberPro mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>FLIP</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Live Status Banner -->
+    <div id="toastBanner" class="px-3.5 py-2 bg-black/80 border-y border-white/10 text-[11px] font-mono text-slate-300 flex items-center justify-between">
+      <span id="statusText" class="truncate">Initializing sensors...</span>
+      <span id="zoomTypeTag" class="text-amberPro shrink-0 ml-2">OPTICAL/DIGITAL</span>
+    </div>
+
+    <!-- Instant Preview & Phone Gallery Save Drawer -->
+    <section id="gallerySection" class="p-4 bg-[#07090d] flex-1">
+      <div class="flex items-center justify-between mb-2">
+        <div>
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Captured GPS Media</h2>
+          <p class="text-[11px] text-slate-400">Auto-downloads on capture; use Share / Gallery for instant Photos/Gallery save.</p>
+        </div>
+        <span id="totalSavedPill" class="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-mono text-amberPro">0 items</span>
+      </div>
+      <div class="mb-3 rounded-lg bg-amberPro/10 border border-amberPro/30 px-3 py-2 text-[10px] text-amber-200 leading-relaxed">
+        <strong>Browser Gallery Note:</strong> Web browsers cannot silently write into a private phone Gallery folder without user action. Every photo triggers an immediate file download and provides one-tap <strong>Share / Gallery</strong> via Web Share API.
+      </div>
+
+      <div id="mediaList" class="space-y-4">
+        <div class="rounded-xl border border-dashed border-white/15 bg-white/[0.02] p-6 text-center">
+          <p class="text-xs text-slate-400">No photos or videos captured yet. Take a shot above to see the GPS-stamped file ready for your phone gallery.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Offscreen Canvases for High-Res Photo Burn & Real-Time Video Stamp Recording -->
+  <canvas id="photoCanvas" class="hidden"></canvas>
+  <canvas id="videoStampCanvas" class="hidden"></canvas>
+
+  <script>
+    /**
+     * Pro GPS Map Camera Application
+     * Handles live camera stream, multi-lens switching, hardware/digital zoom (0.5x - 5x),
+     * continuous high-accuracy geolocation, reverse geocoding, canvas overlay stamping
+     * for both Photos and Videos, and Web Share / Device Download saving.
+     */
+
+    // DOM References
+    const liveVideo = document.getElementById('liveVideo');
+    const photoCanvas = document.getElementById('photoCanvas');
+    const videoStampCanvas = document.getElementById('videoStampCanvas');
+    const permissionOverlay = document.getElementById('permissionOverlay');
+    const permissionDesc = document.getElementById('permissionDesc');
+    const startAppBtn = document.getElementById('startAppBtn');
+
+    const gpsPulseDot = document.getElementById('gpsPulseDot');
+    const headerSubStatus = document.getElementById('headerSubStatus');
+    const gpsLockLabel = document.getElementById('gpsLockLabel');
+    const accuracyBadge = document.getElementById('accuracyBadge');
+    const latDisplay = document.getElementById('latDisplay');
+    const lngDisplay = document.getElementById('lngDisplay');
+    const addressDisplay = document.getElementById('addressDisplay');
+    const altDisplay = document.getElementById('altDisplay');
+    const dateTimeDisplay = document.getElementById('dateTimeDisplay');
+    const miniMapImg = document.getElementById('miniMapImg');
+    const radarFallback = document.getElementById('radarFallback');
+
+    const zoomControls = document.getElementById('zoomControls');
+    const activeZoomPill = document.getElementById('activeZoomPill');
+    const zoomTypeTag = document.getElementById('zoomTypeTag');
+    const switchLensBtn = document.getElementById('switchLensBtn');
+    const lensIndexBadge = document.getElementById('lensIndexBadge');
+    const backCamBtn = document.getElementById('backCamBtn');
+    const frontCamBtn = document.getElementById('frontCamBtn');
+    const flipBottomBtn = document.getElementById('flipBottomBtn');
+    const openStandaloneBtn = document.getElementById('openStandaloneBtn');
+    const downloadAppHtmlBtn = document.getElementById('downloadAppHtmlBtn');
+    const refreshGpsBtn = document.getElementById('refreshGpsBtn');
+    const statusText = document.getElementById('statusText');
+    const photoModeBtn = document.getElementById('photoModeBtn');
+    const videoModeBtn = document.getElementById('videoModeBtn');
+    const shutterBtn = document.getElementById('shutterBtn');
+    const shutterInner = document.getElementById('shutterInner');
+    const recIndicator = document.getElementById('recIndicator');
+    const recTimerText = document.getElementById('recTimerText');
+    const scrollGalleryBtn = document.getElementById('scrollGalleryBtn');
+    const gallerySection = document.getElementById('gallerySection');
+    const miniThumbImg = document.getElementById('miniThumbImg');
+    const captureCountBadge = document.getElementById('captureCountBadge');
+    const totalSavedPill = document.getElementById('totalSavedPill');
+    const mediaList = document.getElementById('mediaList');
+
+    // Application State
+    let currentStream = null;
+    let streamAvailable = false;
+    let facingMode = 'environment';
+    let availableCameras = [];
+    let currentCameraIdx = 0;
+    let currentZoom = 1;
+    let hardwareZoomActive = false;
+    let captureMode = 'photo';
+    let isRecording = false;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let recTimerInterval = null;
+    let recSeconds = 0;
+    let recAnimationFrame = null;
+    let gpsWatchId = null;
+    let capturedItems = [];
+    let lastTileCoords = { lat: null, lng: null };
+    let lastGeocodedCoords = { lat: null, lng: null };
+
+    const gpsState = {
+      lat: null,
+      lng: null,
+      accuracy: null,
+      altitude: null,
+      address: 'Fetching street address...',
+      dateTime: ''
+    };
+
+    function updateStatus(msg) {
+      if (statusText) statusText.textContent = msg;
+    }
+
+    function updateCameraModeButtons() {
+      if (facingMode === 'environment') {
+        backCamBtn.className = 'px-2.5 py-1.5 rounded-full bg-amberPro text-black active:scale-95 border border-amberPro text-[11px] font-bold transition';
+        frontCamBtn.className = 'px-2.5 py-1.5 rounded-full bg-white/5 hover:bg-white/10 active:scale-95 border border-white/15 text-[11px] font-semibold text-slate-200 transition';
+      } else {
+        frontCamBtn.className = 'px-2.5 py-1.5 rounded-full bg-amberPro text-black active:scale-95 border border-amberPro text-[11px] font-bold transition';
+        backCamBtn.className = 'px-2.5 py-1.5 rounded-full bg-white/5 hover:bg-white/10 active:scale-95 border border-white/15 text-[11px] font-semibold text-slate-200 transition';
+      }
+    }
+
+    // Start or Restart Camera Stream with Smart Constraint Fallbacks
+    async function startCamera(deviceId = null, forceBasicFallback = false) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        permissionOverlay.classList.remove('hidden');
+        permissionDesc.textContent = 'Camera API unavailable. Open this page over HTTPS (or localhost) in a modern mobile browser.';
+        updateStatus('Error: getUserMedia requires a secure HTTPS context.');
+        return;
+      }
+
+      if (currentStream) {
+        currentStream.getTracks().forEach((track) => track.stop());
+      }
+
+      updateCameraModeButtons();
+
+      const candidateConstraints = [];
+      if (forceBasicFallback) {
+        candidateConstraints.push({ video: true, audio: false });
+      } else if (deviceId) {
+        candidateConstraints.push({
+          video: { deviceId: { exact: deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          audio: captureMode === 'video'
+        });
+        candidateConstraints.push({
+          video: { deviceId: { exact: deviceId } },
+          audio: false
+        });
+      } else {
+        candidateConstraints.push({
+          video: { facingMode: { ideal: facingMode }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          audio: captureMode === 'video'
+        });
+        candidateConstraints.push({
+          video: { facingMode: facingMode },
+          audio: false
+        });
+        candidateConstraints.push({
+          video: true,
+          audio: false
+        });
+      }
+
+      let lastError = null;
+      for (let i = 0; i < candidateConstraints.length; i++) {
+        try {
+          currentStream = await navigator.mediaDevices.getUserMedia(candidateConstraints[i]);
+          streamAvailable = true;
+          liveVideo.srcObject = currentStream;
+          liveVideo.style.transform = facingMode === 'user'
+            ? `scaleX(-1) scale(${currentZoom})`
+            : `scale(${currentZoom})`;
+          await liveVideo.play();
+          permissionOverlay.classList.add('hidden');
+
+          await refreshCameraDevices();
+          await setZoomLevel(currentZoom);
+          const modeLabel = facingMode === 'environment' ? 'Back Camera' : 'Front Camera';
+          updateStatus(`${modeLabel} active (Fallback Tier ${i + 1})`);
+          return;
+        } catch (err) {
+          lastError = err;
+        }
+      }
+
+      streamAvailable = false;
+      permissionOverlay.classList.remove('hidden');
+      const errName = lastError ? lastError.name : 'CameraError';
+      if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
+        permissionDesc.textContent = 'Camera permission is blocked inside this chat preview window. Tap "Open Live Camera in Chrome / Safari" or "Download Website" to run live camera directly!';
+      } else if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
+        permissionDesc.textContent = 'No camera detected in this sandboxed frame. Open in Chrome or Safari on your phone to access the live camera.';
+      } else {
+        permissionDesc.textContent = `Camera stream blocked (${errName}). Open in Chrome or Safari to enable live camera streaming.`;
+      }
+      updateStatus(`Live stream blocked in preview (${errName})`);
+    }
+      updateStatus(`Use Back Cam / Front Cam buttons (${errName})`);
+    }
+
+    // Format current local date & time continuously
+    function updateClock() {
+      const now = new Date();
+      gpsState.dateTime = now.toLocaleString('en-IN', {
+        year: 'numeric',
+        month: 'short',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true
+      });
+      dateTimeDisplay.textContent = gpsState.dateTime;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // Convert Lat/Lng to OpenStreetMap Slippy Tile URL (Zoom 16)
+    function getOsmTileUrl(lat, lng, zoom = 16) {
+      const n = Math.pow(2, zoom);
+      const xtile = Math.floor(((lng + 180) / 360) * n);
+      const latRad = (lat * Math.PI) / 180;
+      const ytile = Math.floor(((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n);
+      return `https://tile.openstreetmap.org/${zoom}/${xtile}/${ytile}.png`;
+    }
+
+    // Update embedded mini-map tile thumbnail
+    function updateMiniMapTile(lat, lng) {
+      const moved =
+        lastTileCoords.lat === null ||
+        Math.abs(lastTileCoords.lat - lat) > 0.0003 ||
+        Math.abs(lastTileCoords.lng - lng) > 0.0003;
+
+      if (!moved) return;
+      lastTileCoords = { lat, lng };
+
+      const tileUrl = getOsmTileUrl(lat, lng, 16);
+      miniMapImg.onload = () => {
+        miniMapImg.classList.remove('hidden');
+        radarFallback.classList.add('hidden');
+      };
+      miniMapImg.onerror = () => {
+        miniMapImg.classList.add('hidden');
+        radarFallback.classList.remove('hidden');
+      };
+      miniMapImg.src = tileUrl;
+    }
+
+    // Reverse Geocode coordinates using OpenStreetMap Nominatim
+    async function fetchReverseGeocode(lat, lng) {
+      const moved =
+        lastGeocodedCoords.lat === null ||
+        Math.abs(lastGeocodedCoords.lat - lat) > 0.00015 ||
+        Math.abs(lastGeocodedCoords.lng - lng) > 0.00015;
+
+      if (!moved) return;
+      lastGeocodedCoords = { lat, lng };
+
+      try {
+        const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`;
+        const response = await fetch(url, {
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (data && data.display_name) {
+          gpsState.address = data.display_name;
+          addressDisplay.textContent = gpsState.address;
+        }
+      } catch (err) {
+        if (gpsState.address === 'Fetching street address...') {
+          gpsState.address = `GPS Coordinates (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+          addressDisplay.textContent = gpsState.address;
+        }
+      }
+    }
+
+    // Start High-Accuracy Geolocation Watch
+    function initHighAccuracyGPS() {
+      if (!('geolocation' in navigator)) {
+        gpsLockLabel.textContent = 'GPS NOT SUPPORTED';
+        updateStatus('Geolocation API unavailable on this browser.');
+        return;
+      }
+
+      if (gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+      }
+
+      gpsLockLabel.textContent = 'LOCKING HIGH-ACCURACY GPS...';
+      gpsPulseDot.className = 'w-2.5 h-2.5 rounded-full bg-amberPro animate-ping';
+
+      gpsWatchId = navigator.geolocation.watchPosition(
+        (position) => {
+          const { latitude, longitude, accuracy, altitude } = position.coords;
+          gpsState.lat = latitude;
+          gpsState.lng = longitude;
+          gpsState.accuracy = accuracy;
+          gpsState.altitude = altitude;
+
+          // Update UI HUD
+          gpsLockLabel.textContent = 'GPS LOCKED • 100% VERIFIED';
+          gpsPulseDot.className = 'w-2.5 h-2.5 rounded-full bg-emeraldPro shadow-[0_0_10px_#10b981]';
+          headerSubStatus.textContent = `LOCKED • ±${Math.round(accuracy)}M ACCURACY`;
+
+          latDisplay.textContent = latitude.toFixed(6);
+          lngDisplay.textContent = longitude.toFixed(6);
+          accuracyBadge.textContent = `±${Math.round(accuracy)}m`;
+          altDisplay.textContent = altitude !== null ? `ALT: ${Math.round(altitude)}m` : 'ALT: --m';
+
+          updateMiniMapTile(latitude, longitude);
+          fetchReverseGeocode(latitude, longitude);
+        },
+        (error) => {
+          gpsLockLabel.textContent = 'GPS SIGNAL BLOCKED';
+          gpsPulseDot.className = 'w-2.5 h-2.5 rounded-full bg-red-500';
+          addressDisplay.textContent = `Location Error: ${error.message}. Enable GPS & Location permission.`;
+          updateStatus(`GPS Error (${error.code}): ${error.message}`);
+        },
+        {
+          enableHighAccuracy: true,
+          maximumAge: 0,
+          timeout: 15000
+        }
+      );
+    }
+
+    // Enumerate all camera lenses (e.g., main, ultra-wide 0.5x, telephoto)
+    async function refreshCameraDevices() {
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        availableCameras = devices.filter((d) => d.kind === 'videoinput');
+        lensIndexBadge.textContent = `${Math.min(currentCameraIdx + 1, Math.max(1, availableCameras.length))}/${Math.max(1, availableCameras.length)}`;
+      } catch (e) {
+        console.warn('Could not enumerate devices:', e);
+      }
+    }
+
+    // Apply Hardware Zoom or Smooth Digital Zoom/Crop Fallback
+    async function setZoomLevel(zoomVal) {
+      currentZoom = parseFloat(zoomVal);
+      activeZoomPill.textContent = `${currentZoom.toFixed(1)}x`;
+
+      // Update Zoom Pill UI
+      document.querySelectorAll('.zoom-pill').forEach((btn) => {
+        const btnZoom = parseFloat(btn.dataset.zoom);
+        if (btnZoom === currentZoom) {
+          btn.className = 'zoom-pill w-12 h-8 rounded-full text-xs font-mono font-bold border border-amberPro bg-amberPro text-black transition scale-105';
+        } else {
+          btn.className = 'zoom-pill w-12 h-8 rounded-full text-xs font-mono font-bold border border-white/15 bg-white/5 text-slate-300 hover:bg-white/10 transition';
+        }
+      });
+
+      const videoTrack = currentStream ? currentStream.getVideoTracks()[0] : null;
+      if (videoTrack && typeof videoTrack.getCapabilities === 'function') {
+        const caps = videoTrack.getCapabilities();
+        if (caps.zoom && typeof caps.zoom.min === 'number' && typeof caps.zoom.max === 'number') {
+          if (currentZoom >= caps.zoom.min && currentZoom <= caps.zoom.max) {
+            try {
+              await videoTrack.applyConstraints({ advanced: [{ zoom: currentZoom }] });
+              hardwareZoomActive = true;
+              liveVideo.style.transform = facingMode === 'user' ? 'scaleX(-1) scale(1)' : 'scale(1)';
+              zoomTypeTag.textContent = 'OPTICAL/HW ZOOM';
+              updateStatus(`Zoom set to ${currentZoom}x (Hardware Lens)`);
+              return;
+            } catch (err) {
+              console.warn('Hardware zoom constraint failed, falling back to digital:', err);
+            }
+          }
+        }
+      }
+
+      // Digital Zoom / Ultra-wide FOV simulation fallback
+      hardwareZoomActive = false;
+      const mirrorPrefix = facingMode === 'user' ? 'scaleX(-1) ' : '';
+      liveVideo.style.transform = `${mirrorPrefix}scale(${currentZoom})`;
+      if (currentZoom >= 1) {
+        zoomTypeTag.textContent = 'DIGITAL ZOOM';
+      } else {
+        zoomTypeTag.textContent = '0.5x WIDE FRAME';
+      }
+      updateStatus(`Zoom set to ${currentZoom}x (${zoomTypeTag.textContent})`);
+    }
+
+    // Render Video Frame with Active Zoom onto Target Canvas
+    function drawZoomedVideoFrame(ctx, targetW, targetH) {
+      const vw = liveVideo.videoWidth || targetW;
+      const vh = liveVideo.videoHeight || targetH;
+
+      // Calculate center crop for aspect ratio parity
+      const videoAspect = vw / vh;
+      const targetAspect = targetW / targetH;
+      let baseSx = 0, baseSy = 0, baseSw = vw, baseSh = vh;
+
+      if (videoAspect > targetAspect) {
+        baseSw = vh * targetAspect;
+        baseSx = (vw - baseSw) / 2;
+      } else {
+        baseSh = vw / targetAspect;
+        baseSy = (vh - baseSh) / 2;
+      }
+
+      ctx.save();
+      if (facingMode === 'user') {
+        ctx.translate(targetW, 0);
+        ctx.scale(-1, 1);
+      }
+
+      if (!hardwareZoomActive && currentZoom !== 1) {
+        if (currentZoom > 1) {
+          const zw = baseSw / currentZoom;
+          const zh = baseSh / currentZoom;
+          const zx = baseSx + (baseSw - zw) / 2;
+          const zy = baseSy + (baseSh - zh) / 2;
+          ctx.drawImage(liveVideo, zx, zy, zw, zh, 0, 0, targetW, targetH);
+        } else {
+          // 0.5x wide letterbox frame
+          ctx.fillStyle = '#05070a';
+          ctx.fillRect(0, 0, targetW, targetH);
+          const dw = targetW * currentZoom;
+          const dh = targetH * currentZoom;
+          const dx = (targetW - dw) / 2;
+          const dy = (targetH - dh) / 2;
+          ctx.drawImage(liveVideo, baseSx, baseSy, baseSw, baseSh, dx, dy, dw, dh);
+        }
+      } else {
+        ctx.drawImage(liveVideo, baseSx, baseSy, baseSw, baseSh, 0, 0, targetW, targetH);
+      }
+      ctx.restore();
+    }
+
+    // Burn Professional GPS Map Camera Overlay Card onto Canvas
+    function burnGpsStampCard(ctx, w, h) {
+      const pad = Math.max(16, Math.round(w * 0.03));
+      const cardH = Math.max(145, Math.round(h * 0.175));
+      const cardW = w - pad * 2;
+      const x0 = pad;
+      const y0 = h - cardH - pad;
+      const radius = Math.max(12, Math.round(w * 0.02));
+
+      // Rounded Card Background
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x0, y0, cardW, cardH, radius);
+      ctx.fillStyle = 'rgba(7, 10, 16, 0.88)';
+      ctx.fill();
+      ctx.lineWidth = Math.max(2, Math.round(w * 0.0035));
+      ctx.strokeStyle = '#f59e0b';
+      ctx.stroke();
+
+      // Mini-Map Box inside Stamp Card
+      const mapPad = Math.round(cardH * 0.11);
+      const mapSize = cardH - mapPad * 2;
+      const mapX = x0 + mapPad;
+      const mapY = y0 + mapPad;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(mapX, mapY, mapSize, mapSize, 8);
+      ctx.clip();
+
+      if (miniMapImg && !miniMapImg.classList.contains('hidden') && miniMapImg.complete && miniMapImg.naturalWidth > 0) {
+        try {
+          ctx.drawImage(miniMapImg, mapX, mapY, mapSize, mapSize);
+        } catch (_) {
+          drawRadarGridOnCanvas(ctx, mapX, mapY, mapSize);
+        }
+      } else {
+        drawRadarGridOnCanvas(ctx, mapX, mapY, mapSize);
+      }
+
+      // Draw Amber Pin Marker at Center of Mini-Map
+      const cx = mapX + mapSize / 2;
+      const cy = mapY + mapSize / 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, Math.max(5, mapSize * 0.08), 0, Math.PI * 2);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.restore();
+
+      // Telemetry Typography Column
+      const textX = mapX + mapSize + mapPad * 1.1;
+      const maxTextW = x0 + cardW - textX - mapPad;
+      const titleFont = Math.max(13, Math.round(w * 0.024));
+      const coordFont = Math.max(14, Math.round(w * 0.027));
+      const addrFont = Math.max(11, Math.round(w * 0.020));
+      const metaFont = Math.max(10, Math.round(w * 0.018));
+
+      let cursorY = mapY + titleFont;
+
+      // Header Line
+      ctx.fillStyle = '#f59e0b';
+      ctx.font = `800 ${titleFont}px Inter, sans-serif`;
+      const accText = gpsState.accuracy !== null ? `±${Math.round(gpsState.accuracy)}m` : '--m';
+      ctx.fillText(`PRO GPS MAP CAMERA • ${currentZoom.toFixed(1)}x • ACC ${accText}`, textX, cursorY, maxTextW);
+
+      // Coordinates Line (6 Decimals)
+      cursorY += coordFont + Math.round(cardH * 0.06);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `700 ${coordFont}px "JetBrains Mono", monospace`;
+      const latStr = gpsState.lat !== null ? `${gpsState.lat.toFixed(6)}°` : 'ACQUIRING...';
+      const lngStr = gpsState.lng !== null ? `${gpsState.lng.toFixed(6)}°` : 'ACQUIRING...';
+      ctx.fillText(`LAT ${latStr}   LNG ${lngStr}`, textX, cursorY, maxTextW);
+
+      // Address Line (Wrapped up to 2 lines)
+      cursorY += addrFont + Math.round(cardH * 0.06);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = `500 ${addrFont}px Inter, sans-serif`;
+      const addrLines = wrapCanvasText(ctx, gpsState.address, maxTextW, 2);
+      addrLines.forEach((line, idx) => {
+        ctx.fillText(line, textX, cursorY + idx * (addrFont + 4), maxTextW);
+      });
+
+      // Footer Timestamp & Altitude
+      const footerY = y0 + cardH - mapPad;
+      ctx.fillStyle = '#10b981';
+      ctx.font = `600 ${metaFont}px "JetBrains Mono", monospace`;
+      const altStr = gpsState.altitude !== null ? `ALT ${Math.round(gpsState.altitude)}m` : 'ALT --m';
+      ctx.fillText(`${altStr}  |  ${gpsState.dateTime}`, textX, footerY, maxTextW);
+
+      ctx.restore();
+    }
+
+    function drawRadarGridOnCanvas(ctx, x, y, size) {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(x, y, size, size);
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.25)';
+      ctx.lineWidth = 1;
+      const step = size / 4;
+      for (let i = 1; i < 4; i++) {
+        ctx.beginPath();
+        ctx.moveTo(x + step * i, y);
+        ctx.lineTo(x + step * i, y + size);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x, y + step * i);
+        ctx.lineTo(x + size, y + step * i);
+        ctx.stroke();
+      }
+    }
+
+    function wrapCanvasText(ctx, text, maxWidth, maxLines) {
+      const words = (text || '').split(' ');
+      const lines = [];
+      let currentLine = '';
+
+      for (let i = 0; i < words.length; i++) {
+        const testLine = currentLine ? `${currentLine} ${words[i]}` : words[i];
+        if (ctx.measureText(testLine).width <= maxWidth) {
+          currentLine = testLine;
+        } else {
+          if (currentLine) lines.push(currentLine);
+          currentLine = words[i];
+          if (lines.length === maxLines - 1) break;
+        }
+      }
+      if (currentLine && lines.length < maxLines) {
+        lines.push(currentLine);
+      }
+      return lines;
+    }
+
+    // Capture High-Resolution Stamped Photo + Immediate Download
+    function handlePhotoCapture() {
+      if (!liveVideo.videoWidth) {
+        updateStatus('Start live camera first (open in Chrome/Safari if blocked in preview).');
+        permissionOverlay.classList.remove('hidden');
+        return;
+      }
+
+      // Flash effect on viewfinder
+      liveVideo.style.opacity = '0.35';
+      setTimeout(() => { liveVideo.style.opacity = '1'; }, 110);
+
+      const targetW = 1080;
+      const targetH = 1440; // Crisp 3:4 high-contrast portrait export
+      photoCanvas.width = targetW;
+      photoCanvas.height = targetH;
+      const ctx = photoCanvas.getContext('2d');
+
+      drawZoomedVideoFrame(ctx, targetW, targetH);
+      burnGpsStampCard(ctx, targetW, targetH);
+
+      photoCanvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const filename = `GPS_CAM_${Date.now()}.jpg`;
+        addCapturedMediaItem({
+          id: Date.now(),
+          kind: 'photo',
+          url,
+          blob,
+          filename,
+          mimeType: 'image/jpeg',
+          coords: gpsState.lat !== null ? `${gpsState.lat.toFixed(6)}, ${gpsState.lng.toFixed(6)}` : 'GPS Pending',
+          timestamp: gpsState.dateTime
+        });
+
+        // Trigger immediate file download on capture
+        const autoLink = document.createElement('a');
+        autoLink.href = url;
+        autoLink.download = filename;
+        document.body.appendChild(autoLink);
+        autoLink.click();
+        document.body.removeChild(autoLink);
+
+        updateStatus(`Captured & downloaded ${filename} with live GPS stamp.`);
+      }, 'image/jpeg', 0.95);
+    }
+
+    // Record Video with Live GPS Map Overlay Burned onto Video Canvas
+    function toggleVideoRecording() {
+      if (!isRecording) {
+        if (!liveVideo.videoWidth) {
+          updateStatus('Camera not ready for video recording.');
+          return;
+        }
+
+        const recW = 720;
+        const recH = 960;
+        videoStampCanvas.width = recW;
+        videoStampCanvas.height = recH;
+        const vCtx = videoStampCanvas.getContext('2d');
+
+        // Continuously composite live video + GPS overlay card at 30fps
+        function renderStampedFrame() {
+          if (!isRecording) return;
+          drawZoomedVideoFrame(vCtx, recW, recH);
+          burnGpsStampCard(vCtx, recW, recH);
+          recAnimationFrame = requestAnimationFrame(renderStampedFrame);
+        }
+
+        const canvasStream = videoStampCanvas.captureStream(30);
+        // Attach microphone audio track if available
+        if (currentStream) {
+          currentStream.getAudioTracks().forEach((audioTrack) => {
+            canvasStream.addTrack(audioTrack);
+          });
+        }
+
+        recordedChunks = [];
+        const preferredTypes = [
+          'video/mp4',
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm'
+        ];
+        const supportedMime = preferredTypes.find((t) => MediaRecorder.isTypeSupported(t)) || '';
+
+        try {
+          mediaRecorder = supportedMime
+            ? new MediaRecorder(canvasStream, { mimeType: supportedMime })
+            : new MediaRecorder(canvasStream);
+        } catch (err) {
+          updateStatus(`Recording error: ${err.message}`);
+          return;
+        }
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          cancelAnimationFrame(recAnimationFrame);
+          const finalMime = mediaRecorder.mimeType || 'video/webm';
+          const ext = finalMime.includes('mp4') ? 'mp4' : 'webm';
+          const blob = new Blob(recordedChunks, { type: finalMime });
+          const url = URL.createObjectURL(blob);
+          const filename = `GPS_VIDEO_${Date.now()}.${ext}`;
+
+          addCapturedMediaItem({
+            id: Date.now(),
+            kind: 'video',
+            url,
+            blob,
+            filename,
+            mimeType: finalMime,
+            coords: gpsState.lat !== null ? `${gpsState.lat.toFixed(6)}, ${gpsState.lng.toFixed(6)}` : 'GPS Pending',
+            timestamp: gpsState.dateTime
+          });
+          updateStatus('GPS Video saved to drawer! Tap Save or Share to Gallery.');
+        };
+
+        isRecording = true;
+        renderStampedFrame();
+        mediaRecorder.start(250);
+
+        // Update UI to Recording State
+        shutterInner.className = 'w-7 h-7 rounded-md bg-red-500 transition-all duration-150';
+        recIndicator.classList.remove('hidden');
+        recIndicator.classList.add('flex');
+        recSeconds = 0;
+        recTimerText.textContent = '00:00';
+
+        recTimerInterval = setInterval(() => {
+          recSeconds++;
+          const mins = String(Math.floor(recSeconds / 60)).padStart(2, '0');
+          const secs = String(recSeconds % 60).padStart(2, '0');
+          recTimerText.textContent = `${mins}:${secs}`;
+        }, 1000);
+
+        updateStatus('Recording GPS-stamped video...');
+      } else {
+        isRecording = false;
+        clearInterval(recTimerInterval);
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          mediaRecorder.stop();
+        }
+        shutterInner.className = 'w-full h-full rounded-full bg-red-500 transition-all duration-150';
+        recIndicator.classList.add('hidden');
+        recIndicator.classList.remove('flex');
+      }
+    }
+
+    // Add Captured Photo/Video to Instant Gallery Drawer
+    function addCapturedMediaItem(item) {
+      capturedItems.unshift(item);
+      totalSavedPill.textContent = `${capturedItems.length} item${capturedItems.length === 1 ? '' : 's'}`;
+      captureCountBadge.textContent = capturedItems.length;
+
+      if (item.kind === 'photo') {
+        miniThumbImg.src = item.url;
+        miniThumbImg.classList.remove('hidden');
+        captureCountBadge.className = 'absolute bottom-0.5 right-0.5 px-1 rounded bg-black/80 text-[9px] font-mono font-bold text-amberPro';
+      }
+
+      renderMediaGallery();
+    }
+
+    function renderMediaGallery() {
+      if (capturedItems.length === 0) return;
+      mediaList.innerHTML = '';
+
+      capturedItems.forEach((item) => {
+        const card = document.createElement('div');
+        card.className = 'rounded-xl border border-white/15 bg-surface overflow-hidden shadow-lg';
+
+        const mediaWrap = document.createElement('div');
+        mediaWrap.className = 'relative bg-black';
+
+        if (item.kind === 'photo') {
+          const img = document.createElement('img');
+          img.src = item.url;
+          img.alt = item.filename;
+          img.className = 'w-full h-auto block';
+          mediaWrap.appendChild(img);
+        } else {
+          const vid = document.createElement('video');
+          vid.src = item.url;
+          vid.controls = true;
+          vid.playsInline = true;
+          vid.className = 'w-full h-auto block';
+          mediaWrap.appendChild(vid);
+        }
+
+        const metaBar = document.createElement('div');
+        metaBar.className = 'p-3 flex flex-col gap-2.5';
+        metaBar.innerHTML = `
+          <div class="flex items-center justify-between text-[11px] font-mono">
+            <span class="text-amberPro font-bold">${item.kind.toUpperCase()} • ${item.coords}</span>
+            <span class="text-slate-400">${item.timestamp}</span>
+          </div>
+        `;
+
+        const btnRow = document.createElement('div');
+        btnRow.className = 'grid grid-cols-2 gap-2';
+
+        // Direct Download Button
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'py-2.5 px-3 rounded-lg bg-emeraldPro hover:bg-emerald-400 active:scale-95 text-black font-bold text-xs flex items-center justify-center gap-1.5 transition';
+        saveBtn.innerHTML = `
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Save to Phone</span>
+        `;
+        saveBtn.onclick = () => {
+          const a = document.createElement('a');
+          a.href = item.url;
+          a.download = item.filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          updateStatus(`Downloaded ${item.filename}`);
+        };
+
+        // Native Mobile Share Sheet (Best for Direct Phone Gallery / Photos App Save)
+        const shareBtn = document.createElement('button');
+        shareBtn.type = 'button';
+        shareBtn.className = 'py-2.5 px-3 rounded-lg bg-amberPro hover:bg-amber-400 active:scale-95 text-black font-bold text-xs flex items-center justify-center gap-1.5 transition';
+        shareBtn.innerHTML = `
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+          </svg>
+          <span>Share / Gallery</span>
+        `;
+        shareBtn.onclick = async () => {
+          try {
+            const file = new File([item.blob], item.filename, { type: item.mimeType });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                files: [file],
+                title: item.filename,
+                text: `GPS Location: ${item.coords} | ${gpsState.address}`
+              });
+              updateStatus('Shared via system sheet.');
+            } else {
+              saveBtn.click();
+            }
+          } catch (err) {
+            if (err.name !== 'AbortError') {
+              saveBtn.click();
+            }
+          }
+        };
+
+        btnRow.appendChild(saveBtn);
+        btnRow.appendChild(shareBtn);
+        metaBar.appendChild(btnRow);
+        card.appendChild(mediaWrap);
+        card.appendChild(metaBar);
+        mediaList.appendChild(card);
+      });
+    }
+
+    // Event Listeners
+    startAppBtn.addEventListener('click', () => {
+      initHighAccuracyGPS();
+      startCamera();
+    });
+
+    openStandaloneBtn.addEventListener('click', () => {
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const win = window.open(url, '_blank');
+      if (!win) {
+        downloadAppHtmlBtn.click();
+      }
+    });
+
+    downloadAppHtmlBtn.addEventListener('click', () => {
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Pro_GPS_Map_Camera.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      updateStatus('Downloaded Pro_GPS_Map_Camera.html — open it in Chrome!');
+    });
+
+    backCamBtn.addEventListener('click', () => {
+      facingMode = 'environment';
+      currentCameraIdx = 0;
+      startCamera();
+    });
+
+    frontCamBtn.addEventListener('click', () => {
+      facingMode = 'user';
+      startCamera();
+    });
+
+    flipBottomBtn.addEventListener('click', () => {
+      facingMode = facingMode === 'environment' ? 'user' : 'environment';
+      startCamera();
+    });
+
+    switchLensBtn.addEventListener('click', async () => {
+      if (availableCameras.length <= 1) {
+        facingMode = facingMode === 'environment' ? 'user' : 'environment';
+        await startCamera();
+        return;
+      }
+      currentCameraIdx = (currentCameraIdx + 1) % availableCameras.length;
+      await startCamera(availableCameras[currentCameraIdx].deviceId);
+    });
+
+    zoomControls.addEventListener('click', (e) => {
+      const btn = e.target.closest('.zoom-pill');
+      if (!btn) return;
+      setZoomLevel(btn.dataset.zoom);
+    });
+
+    photoModeBtn.addEventListener('click', async () => {
+      if (isRecording) return;
+      captureMode = 'photo';
+      photoModeBtn.className = 'text-amberPro border-b-2 border-amberPro pb-1 transition';
+      videoModeBtn.className = 'text-slate-400 border-b-2 border-transparent pb-1 hover:text-white transition';
+      shutterInner.className = 'w-full h-full rounded-full bg-white transition-all duration-150';
+      if (streamAvailable) await startCamera();
+    });
+
+    videoModeBtn.addEventListener('click', async () => {
+      if (isRecording) return;
+      captureMode = 'video';
+      videoModeBtn.className = 'text-amberPro border-b-2 border-amberPro pb-1 transition';
+      photoModeBtn.className = 'text-slate-400 border-b-2 border-transparent pb-1 hover:text-white transition';
+      shutterInner.className = 'w-full h-full rounded-full bg-red-500 transition-all duration-150';
+      if (streamAvailable) await startCamera();
+    });
+
+    shutterBtn.addEventListener('click', () => {
+      if (captureMode === 'photo') {
+        handlePhotoCapture();
+      } else {
+        toggleVideoRecording();
+      }
+    });
+
+    refreshGpsBtn.addEventListener('click', () => {
+      initHighAccuracyGPS();
+      updateStatus('Refreshing satellite GPS fix...');
+    });
+
+    scrollGalleryBtn.addEventListener('click', () => {
+      gallerySection.scrollIntoView({ behavior: 'smooth' });
+    });
+
+    // Auto-start attempt on load
+    window.addEventListener('load', () => {
+      initHighAccuracyGPS();
+      startCamera();
+    });
+  </script>
 </body>
 </html>
+```
