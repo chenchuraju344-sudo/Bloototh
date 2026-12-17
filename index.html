@@ -873,10 +873,36 @@
       }
       torchSupported = true;
       try {
-        await track.applyConstraints({ advanced: [{ torch: Boolean(turnOn) }] });
+        await track.applyConstraints({ torch: Boolean(turnOn) });
         return true;
       } catch (_) {
-        return false;
+        try {
+          await track.applyConstraints({ advanced: [{ torch: Boolean(turnOn) }] });
+          return true;
+        } catch (__) {
+          return false;
+        }
+      }
+    }
+
+    function updateFlashButtonUI() {
+      flashBtn.textContent = flashEnabled ? '⚡ ON' : '⚡ OFF';
+      flashBtn.classList.toggle('flash-on', flashEnabled);
+    }
+
+    async function toggleFlash() {
+      flashEnabled = !flashEnabled;
+      updateFlashButtonUI();
+
+      if (facingMode === 'environment') {
+        const applied = await applyTorchState(flashEnabled);
+        if (applied) {
+          updateStatus(flashEnabled ? 'Hardware Flash / Torch ON' : 'Hardware Flash / Torch OFF');
+        } else {
+          updateStatus(flashEnabled ? 'Flash ON (Screen Flash fallback)' : 'Flash OFF');
+        }
+      } else {
+        updateStatus(flashEnabled ? 'Front Flash (Screen Glow) ON' : 'Front Flash OFF');
       }
     }
 
@@ -1226,25 +1252,25 @@
         a.href = url;
         a.download = filename;
         document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        updateStatus(`Saved ${filename}`);
-      }, 'image/jpeg', 0.94);
-    }
-
-    function handlePhotoCapture() {
+    async function handlePhotoCapture() {
       if (!liveVideo.videoWidth) {
         permissionOverlay.classList.add('show');
         return;
       }
 
-      // Use bright screen flash pulse if flash is ON and hardware torch is unavailable (or front cam)
-      if (flashEnabled && (facingMode === 'user' || !torchSupported)) {
-        screenFlash.classList.add('active');
-        setTimeout(() => {
-          takeStampedSnapshot();
-          setTimeout(() => screenFlash.classList.remove('active'), 140);
-        }, 180);
+      if (flashEnabled) {
+        if (facingMode === 'environment' && torchSupported) {
+          await applyTorchState(true);
+          setTimeout(() => {
+            takeStampedSnapshot();
+          }, 120);
+        } else {
+          screenFlash.classList.add('active');
+          setTimeout(() => {
+            takeStampedSnapshot();
+            setTimeout(() => screenFlash.classList.remove('active'), 160);
+          }, 200);
+        }
       } else {
         liveVideo.style.opacity = '0.35';
         setTimeout(() => { liveVideo.style.opacity = '1'; }, 100);
