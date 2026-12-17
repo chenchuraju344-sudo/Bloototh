@@ -1,1474 +1,370 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta http-equiv="Permissions-Policy" content="camera=*, microphone=*, geolocation=*" />
-  <title>Pro GPS Map Camera</title>
-  <style>
-    :root {
-      --bg: #05060a;
-      --glass: rgba(14, 17, 26, 0.78);
-      --glass-strong: rgba(10, 12, 19, 0.9);
-      --flame-1: #ff6b00;
-      --flame-2: #ffae00;
-      --neon-pink: #ff2e63;
-      --neon-cyan: #00f5d4;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --border: rgba(255, 174, 0, 0.35);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      width: 100%;
-      min-height: 100dvh;
-      background: radial-gradient(circle at 20% 0%, rgba(255, 107, 0, 0.16), transparent 45%),
-                  radial-gradient(circle at 80% 100%, rgba(255, 46, 99, 0.14), transparent 45%),
-                  var(--bg);
-      color: var(--text);
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      overflow-x: hidden;
-    }
-
-    body {
-      display: flex;
-      justify-content: center;
-    }
-
-    .app {
-      width: 100%;
-      max-width: 460px;
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      background: rgba(7, 9, 14, 0.92);
-      border-left: 1px solid rgba(255, 107, 0, 0.25);
-      border-right: 1px solid rgba(255, 46, 99, 0.22);
-      box-shadow: 0 0 40px rgba(255, 107, 0, 0.14);
-      position: relative;
-    }
-
-    /* Full-screen Front/Software Flash Overlay */
-    #screenFlash {
-      position: fixed;
-      inset: 0;
-      background: #fffdf5;
-      opacity: 0;
-      pointer-events: none;
-      z-index: 999;
-      transition: opacity 0.12s ease;
-    }
-    #screenFlash.active {
-      opacity: 0.96;
-    }
-
-    /* Top Neon Glass Header */
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding: 10px 12px;
-      background: var(--glass);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-bottom: 1px solid rgba(255, 107, 0, 0.35);
-      z-index: 20;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-
-    .pulse-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--flame-2);
-      box-shadow: 0 0 12px var(--flame-1), 0 0 22px var(--flame-2);
-      flex-shrink: 0;
-    }
-    .pulse-dot.locked {
-      background: var(--neon-cyan);
-      box-shadow: 0 0 12px var(--neon-cyan);
-    }
-    .pulse-dot.error {
-      background: var(--neon-pink);
-      box-shadow: 0 0 12px var(--neon-pink);
-    }
-
-    .brand-title {
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.7px;
-      background: linear-gradient(90deg, #ffae00, #ff6b00, #ff2e63);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      white-space: nowrap;
-    }
-
-    .brand-sub {
-      font-size: 9px;
-      color: var(--muted);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .hdr-actions {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      flex-shrink: 0;
-    }
-
-    .chip {
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--text);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      padding: 6px 9px;
-      border-radius: 999px;
-      font-size: 10px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.12s ease, box-shadow 0.2s ease, background 0.2s ease;
-    }
-    .chip:active {
-      transform: scale(0.94);
-    }
-    .chip.active {
-      background: linear-gradient(135deg, var(--flame-2), var(--flame-1));
-      color: #090b0f;
-      border-color: var(--flame-2);
-      box-shadow: 0 0 14px rgba(255, 107, 0, 0.55);
-    }
-    .chip.flash-on {
-      background: linear-gradient(135deg, #fff176, #ff9800);
-      color: #090b0f;
-      border-color: #ffe082;
-      box-shadow: 0 0 16px rgba(255, 235, 59, 0.7);
-    }
-
-    /* Camera Viewfinder */
-    .viewfinder {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 3 / 4;
-      background: #000;
-      overflow: hidden;
-      flex-shrink: 0;
-    }
-
-    video#liveVideo {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transform-origin: center center;
-      transition: transform 0.14s ease-out, opacity 0.1s ease;
-      will-change: transform;
-    }
-
-    .grid-lines {
-      position: absolute;
-      inset: 0;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      grid-template-rows: repeat(3, 1fr);
-      pointer-events: none;
-      opacity: 0.16;
-    }
-    .grid-lines div {
-      border-right: 1px solid #fff;
-      border-bottom: 1px solid #fff;
-    }
-
-    .top-hud {
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      right: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      z-index: 10;
-      pointer-events: none;
-    }
-
-    .hud-pill {
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(7, 10, 16, 0.72);
-      border: 1px solid rgba(255, 174, 0, 0.45);
-      backdrop-filter: blur(8px);
-      font-size: 11px;
-      font-weight: 800;
-      color: var(--flame-2);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      box-shadow: 0 0 10px rgba(255, 107, 0, 0.25);
-    }
-
-    .hud-btn {
-      pointer-events: auto;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(7, 10, 16, 0.78);
-      border: 1px solid rgba(0, 245, 212, 0.5);
-      color: var(--neon-cyan);
-      font-size: 10px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .rec-badge {
-      display: none;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(255, 46, 99, 0.92);
-      color: #fff;
-      font-size: 11px;
-      font-weight: 800;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      box-shadow: 0 0 14px rgba(255, 46, 99, 0.7);
-    }
-    .rec-badge.show {
-      display: inline-flex;
-    }
-
-    /* Permission Overlay */
-    .perm-overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(5, 6, 10, 0.94);
-      backdrop-filter: blur(12px);
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      text-align: center;
-      z-index: 25;
-    }
-    .perm-overlay.show {
-      display: flex;
-    }
-
-    .perm-btn {
-      margin-top: 14px;
-      padding: 12px 22px;
-      border-radius: 14px;
-      border: none;
-      background: linear-gradient(135deg, var(--flame-2), var(--flame-1), var(--neon-pink));
-      color: #090b0f;
-      font-weight: 800;
-      font-size: 12px;
-      letter-spacing: 0.6px;
-      text-transform: uppercase;
-      cursor: pointer;
-      box-shadow: 0 0 22px rgba(255, 107, 0, 0.5);
-    }
-
-    /* Neon Glass GPS Stamp HUD */
-    .gps-card {
-      position: absolute;
-      left: 8px;
-      right: 8px;
-      bottom: 8px;
-      display: flex;
-      gap: 10px;
-      padding: 8px 10px;
-      border-radius: 14px;
-      background: rgba(6, 9, 15, 0.84);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 174, 0, 0.55);
-      box-shadow: 0 0 18px rgba(255, 107, 0, 0.25), inset 0 0 12px rgba(255, 107, 0, 0.08);
-      pointer-events: none;
-      z-index: 10;
-    }
-
-    .map-box {
-      position: relative;
-      width: 68px;
-      height: 68px;
-      border-radius: 10px;
-      overflow: hidden;
-      background: #0d1320;
-      border: 1px solid rgba(0, 245, 212, 0.4);
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .map-box img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: none;
-    }
-    .map-box img.show {
-      display: block;
-    }
-    .map-pin {
-      position: absolute;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--flame-1);
-      border: 2px solid #fff;
-      box-shadow: 0 0 10px var(--flame-2);
-    }
-
-    .gps-info {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      font-size: 10px;
-    }
-    .gps-row-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 4px;
-    }
-    .gps-lock {
-      font-weight: 800;
-      color: var(--flame-2);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .acc-pill {
-      background: rgba(0, 245, 212, 0.14);
-      color: var(--neon-cyan);
-      padding: 1px 6px;
-      border-radius: 6px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-weight: 700;
-      flex-shrink: 0;
-    }
-    .coords-row {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
-      font-weight: 700;
-      color: #fff;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .addr-row {
-      color: #cbd5e1;
-      font-size: 9.5px;
-      line-height: 1.25;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    .meta-row {
-      display: flex;
-      justify-content: space-between;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 9px;
-      color: var(--neon-cyan);
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-      padding-top: 3px;
-    }
-
-    /* Zoom Bar */
-    .zoom-bar {
-      display: flex;
-      justify-content: center;
-      gap: 7px;
-      padding: 9px 10px;
-      background: var(--glass-strong);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .zoom-btn {
-      width: 48px;
-      height: 30px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(255, 255, 255, 0.05);
-      color: #cbd5e1;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.14s ease;
-    }
-    .zoom-btn.active {
-      background: linear-gradient(135deg, var(--flame-2), var(--flame-1));
-      color: #090b0f;
-      border-color: var(--flame-2);
-      box-shadow: 0 0 14px rgba(255, 107, 0, 0.6);
-      transform: scale(1.06);
-    }
-
-    /* Shutter Deck */
-    .deck {
-      background: var(--glass-strong);
-      padding: 10px 18px 16px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      border-bottom: 1px solid rgba(255, 107, 0, 0.2);
-    }
-
-    .mode-tabs {
-      display: flex;
-      gap: 24px;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 1px;
-    }
-    .mode-tab {
-      background: none;
-      border: none;
-      color: var(--muted);
-      padding-bottom: 4px;
-      border-bottom: 2px solid transparent;
-      cursor: pointer;
-    }
-    .mode-tab.active {
-      color: var(--flame-2);
-      border-bottom-color: var(--flame-1);
-      text-shadow: 0 0 10px rgba(255, 107, 0, 0.65);
-    }
-
-    .shutter-row {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 6px;
-    }
-
-    .icon-btn {
-      width: 48px;
-      height: 48px;
-      border-radius: 14px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: #e2e8f0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-size: 9px;
-      font-weight: 700;
-      cursor: pointer;
-      position: relative;
-      overflow: hidden;
-    }
-    .icon-btn img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: none;
-    }
-    .icon-btn img.show {
-      display: block;
-    }
-
-    .shutter-btn {
-      width: 72px;
-      height: 72px;
-      border-radius: 50%;
-      border: 3px solid var(--flame-2);
-      background: transparent;
-      padding: 5px;
-      cursor: pointer;
-      box-shadow: 0 0 22px rgba(255, 107, 0, 0.55), inset 0 0 10px rgba(255, 107, 0, 0.35);
-      transition: transform 0.1s ease;
-    }
-    .shutter-btn:active {
-      transform: scale(0.92);
-    }
-    .shutter-inner {
-      display: block;
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #ffffff, #ffe082);
-      transition: all 0.15s ease;
-    }
-    .shutter-inner.video {
-      background: linear-gradient(135deg, #ff5252, var(--neon-pink));
-      box-shadow: 0 0 14px rgba(255, 46, 99, 0.65);
-    }
-    .shutter-inner.recording {
-      border-radius: 10px;
-      width: 60%;
-      height: 60%;
-      margin: 20% auto;
-      background: var(--neon-pink);
-    }
-
-    .status-bar {
-      padding: 6px 12px;
-      background: #040508;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 10px;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .status-bar span:first-child {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .status-bar span:last-child {
-      color: var(--flame-2);
-      flex-shrink: 0;
-    }
-
-    /* Captured Media Gallery */
-    .gallery {
-      padding: 14px;
-      flex: 1;
-    }
-    .gallery-hdr {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-    .gallery-hdr h2 {
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.6px;
-      text-transform: uppercase;
-    }
-    .count-pill {
-      padding: 2px 9px;
-      border-radius: 999px;
-      background: rgba(255, 107, 0, 0.14);
-      border: 1px solid rgba(255, 107, 0, 0.4);
-      color: var(--flame-2);
-      font-size: 10px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-weight: 700;
-    }
-
-    .media-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .media-card {
-      border-radius: 14px;
-      overflow: hidden;
-      background: rgba(14, 17, 26, 0.85);
-      border: 1px solid rgba(255, 174, 0, 0.3);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-    }
-    .media-card img,
-    .media-card video {
-      width: 100%;
-      display: block;
-      background: #000;
-    }
-    .media-meta {
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .media-coords {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 10px;
-      color: var(--flame-2);
-      font-weight: 700;
-      display: flex;
-      justify-content: space-between;
-      gap: 6px;
-    }
-    .btn-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .btn-save {
-      padding: 9px 10px;
-      border-radius: 9px;
-      border: none;
-      background: linear-gradient(135deg, var(--neon-cyan), #00b8a9);
-      color: #05110f;
-      font-weight: 800;
-      font-size: 11px;
-      cursor: pointer;
-    }
-    .btn-share {
-      padding: 9px 10px;
-      border-radius: 9px;
-      border: none;
-      background: linear-gradient(135deg, var(--flame-2), var(--flame-1));
-      color: #090b0f;
-      font-weight: 800;
-      font-size: 11px;
-      cursor: pointer;
-    }
-
-    .empty-state {
-      border: 1px dashed rgba(255, 174, 0, 0.3);
-      border-radius: 14px;
-      padding: 20px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 11px;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05060a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Pro GPS Map Camera</title>
+<style>
+:root{--bg:#05060a;--a:#ffae00;--o:#ff6b00;--c:#00f5d4;--p:#ff2e63;--g:rgba(255,255,255,.06)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:#fff;font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
+#app{height:100dvh;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y proximity;background:radial-gradient(70% 40% at 15% 0,rgba(255,107,0,.22),transparent),radial-gradient(60% 35% at 100% 100%,rgba(255,46,99,.14),transparent),var(--bg)}
+section{padding:calc(env(safe-area-inset-top) + 6px) max(8px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 6px) max(8px,env(safe-area-inset-left));scroll-snap-align:start}
+#cam{height:100dvh;display:flex;flex-direction:column;gap:6px}
+.glass{background:var(--g);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,174,0,.5);box-shadow:0 0 10px rgba(255,107,0,.3),inset 0 0 12px rgba(255,174,0,.08);border-radius:14px}
+button{font:inherit;font-weight:600;color:#fff;cursor:pointer;border:1px solid rgba(255,174,0,.5);background:var(--g);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:12px;padding:6px 8px;min-height:38px;transition:.15s}
+button:active{transform:scale(.96)}
+button.on{color:#05060a;background:linear-gradient(135deg,var(--a),var(--o));box-shadow:0 0 14px var(--o);border-color:var(--a)}
+.row{display:flex;gap:6px;align-items:center}
+.row>button{flex:1;min-width:0}
+#zb{padding:4px}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#vf{position:relative;overflow:hidden;border-radius:14px;background:#000;border:1px solid rgba(255,174,0,.6);box-shadow:0 0 18px rgba(255,107,0,.4)}
+#v,#ov{position:absolute;inset:0;width:100%;height:100%}
+#v{object-fit:cover;transform-origin:center;will-change:transform}
+#ov{pointer-events:none}
+.chip{position:absolute;top:8px;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;background:rgba(5,6,10,.65);border:1px solid var(--c);color:var(--c);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#gps{left:8px}#rec{right:8px;display:none;border-color:var(--p);color:var(--p)}
+#sr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px}
+.col{display:flex;flex-direction:column;gap:4px;width:84px}
+#gb{width:84px}
+#shut{width:74px;height:74px;min-height:0;padding:0;border-radius:50%;border:3px solid var(--a);box-shadow:0 0 18px var(--o);background:radial-gradient(circle,#fff 0 54%,transparent 57%)}
+body.vid #shut{background:radial-gradient(circle,var(--p) 0 54%,transparent 57%)}
+body.recording #shut{background:radial-gradient(circle,var(--p) 0 32%,transparent 35%);border-color:var(--p)}
+#gal{min-height:100dvh;display:flex;flex-direction:column;gap:12px}
+h2{color:var(--a);text-shadow:0 0 12px var(--o);font-size:18px}
+#gg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.card{padding:8px;display:flex;flex-direction:column;gap:8px}
+.card img,.card video{width:100%;max-height:60dvh;object-fit:contain;border-radius:10px;background:#000}
+.empty{color:#9aa;padding:20px;text-align:center}
+#flash{position:fixed;inset:0;z-index:50;display:none;pointer-events:none;background:#fff}
+#flash.frame{background:transparent;box-shadow:inset 0 0 0 20vmin #fff}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);max-width:88vw;z-index:70;padding:9px 14px;border-radius:12px;background:rgba(5,6,10,.9);border:1px solid var(--c);color:var(--c);opacity:0;transition:opacity .25s;pointer-events:none;text-align:center}
+#err{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(5,6,10,.92)}
+.box{max-width:420px;padding:22px;text-align:center;display:flex;flex-direction:column;gap:14px}
+</style>
 </head>
 <body>
-  <div id="screenFlash"></div>
-
-  <div class="app">
-    <header>
-      <div class="brand">
-        <span id="gpsPulseDot" class="pulse-dot"></span>
-        <div style="min-width:0;">
-          <div class="brand-title">PRO GPS CAM</div>
-          <div id="headerSubStatus" class="brand-sub">READY • NEON HUD</div>
-        </div>
-      </div>
-
-      <div class="hdr-actions">
-        <button id="flashBtn" type="button" class="chip" title="Toggle Night Flash / Torch">⚡ OFF</button>
-        <button id="backCamBtn" type="button" class="chip active">Back</button>
-        <button id="frontCamBtn" type="button" class="chip">Front</button>
-        <button id="switchLensBtn" type="button" class="chip">Lens <span id="lensIndexBadge">1/1</span></button>
-      </div>
-    </header>
-
-    <main class="viewfinder">
-      <video id="liveVideo" autoplay playsinline muted></video>
-      <div class="grid-lines">
-        <div></div><div></div><div></div>
-        <div></div><div></div><div></div>
-        <div></div><div></div><div></div>
-      </div>
-
-      <div class="top-hud">
-        <div style="display:flex; align-items:center; gap:6px;">
-          <span id="activeZoomPill" class="hud-pill">1.0x</span>
-          <div id="recIndicator" class="rec-badge">● <span id="recTimerText">00:00</span></div>
-        </div>
-        <button id="refreshGpsBtn" type="button" class="hud-btn">↻ GPS Fix</button>
-      </div>
-
-      <div id="permissionOverlay" class="perm-overlay">
-        <h3 style="font-size:15px; font-weight:800; color:#fff;">Allow Camera & GPS</h3>
-        <p id="permissionDesc" style="font-size:11px; color:#cbd5e1; margin-top:6px; line-height:1.45; max-width:260px;">
-          Tap below and select <strong>Allow</strong> for live camera, flash, and high-accuracy GPS coordinates.
-        </p>
-        <button id="startAppBtn" type="button" class="perm-btn">▶ Start Camera & GPS</button>
-      </div>
-
-      <div class="gps-card">
-        <div class="map-box">
-          <img id="miniMapImg" alt="Map" crossorigin="anonymous" />
-          <span id="radarFallback" style="font-size:9px; font-weight:800; color:#00f5d4; font-family:monospace;">GPS</span>
-          <span class="map-pin"></span>
-        </div>
-        <div class="gps-info">
-          <div class="gps-row-top">
-            <span id="gpsLockLabel" class="gps-lock">ACQUIRING GPS...</span>
-            <span id="accuracyBadge" class="acc-pill">±--m</span>
-          </div>
-          <div class="coords-row">
-            LAT <span id="latDisplay">--.------</span>° &nbsp;LNG <span id="lngDisplay">--.------</span>°
-          </div>
-          <div id="addressDisplay" class="addr-row">Waiting for satellite lock...</div>
-          <div class="meta-row">
-            <span id="altDisplay">ALT: --m</span>
-            <span id="dateTimeDisplay">--/--/----</span>
-          </div>
-        </div>
-      </div>
-    </main>
-
-    <div id="zoomControls" class="zoom-bar">
-      <button type="button" data-zoom="0.5" class="zoom-btn">0.5x</button>
-      <button type="button" data-zoom="1" class="zoom-btn active">1.0x</button>
-      <button type="button" data-zoom="2" class="zoom-btn">2.0x</button>
-      <button type="button" data-zoom="3" class="zoom-btn">3.0x</button>
-      <button type="button" data-zoom="5" class="zoom-btn">5.0x</button>
-    </div>
-
-    <div class="deck">
-      <div class="mode-tabs">
-        <button id="photoModeBtn" type="button" class="mode-tab active">PHOTO</button>
-        <button id="videoModeBtn" type="button" class="mode-tab">VIDEO</button>
-      </div>
-
-      <div class="shutter-row">
-        <button id="scrollGalleryBtn" type="button" class="icon-btn" title="Captured Media">
-          <img id="miniThumbImg" alt="Last" />
-          <span id="thumbFallback">SAVED</span>
-        </button>
-
-        <button id="shutterBtn" type="button" class="shutter-btn" aria-label="Capture">
-          <span id="shutterInner" class="shutter-inner"></span>
-        </button>
-
-        <button id="flipBottomBtn" type="button" class="icon-btn" title="Flip Camera">
-          <span style="font-size:15px; color:#ffae00;">⇄</span>
-          <span>FLIP</span>
-        </button>
-      </div>
-    </div>
-
-    <div class="status-bar">
-      <span id="statusText">Starting camera & GPS...</span>
-      <span id="zoomTypeTag">AUTO</span>
-    </div>
-
-    <section id="gallerySection" class="gallery">
-      <div class="gallery-hdr">
-        <h2>Captured GPS Media</h2>
-        <span id="totalSavedPill" class="count-pill">0 items</span>
-      </div>
-      <div id="mediaList" class="media-list">
-        <div class="empty-state">
-          Capture a photo or video above. Every shot is GPS-stamped, auto-downloaded, and ready to share to your phone gallery.
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <canvas id="photoCanvas" style="display:none;"></canvas>
-  <canvas id="videoStampCanvas" style="display:none;"></canvas>
-
-  <script>
-    const liveVideo = document.getElementById('liveVideo');
-    const photoCanvas = document.getElementById('photoCanvas');
-    const videoStampCanvas = document.getElementById('videoStampCanvas');
-    const screenFlash = document.getElementById('screenFlash');
-    const permissionOverlay = document.getElementById('permissionOverlay');
-    const permissionDesc = document.getElementById('permissionDesc');
-    const startAppBtn = document.getElementById('startAppBtn');
-
-    const gpsPulseDot = document.getElementById('gpsPulseDot');
-    const headerSubStatus = document.getElementById('headerSubStatus');
-    const gpsLockLabel = document.getElementById('gpsLockLabel');
-    const accuracyBadge = document.getElementById('accuracyBadge');
-    const latDisplay = document.getElementById('latDisplay');
-    const lngDisplay = document.getElementById('lngDisplay');
-    const addressDisplay = document.getElementById('addressDisplay');
-    const altDisplay = document.getElementById('altDisplay');
-    const dateTimeDisplay = document.getElementById('dateTimeDisplay');
-    const miniMapImg = document.getElementById('miniMapImg');
-    const radarFallback = document.getElementById('radarFallback');
-
-    const flashBtn = document.getElementById('flashBtn');
-    const backCamBtn = document.getElementById('backCamBtn');
-    const frontCamBtn = document.getElementById('frontCamBtn');
-    const switchLensBtn = document.getElementById('switchLensBtn');
-    const lensIndexBadge = document.getElementById('lensIndexBadge');
-    const flipBottomBtn = document.getElementById('flipBottomBtn');
-    const refreshGpsBtn = document.getElementById('refreshGpsBtn');
-    const zoomControls = document.getElementById('zoomControls');
-    const activeZoomPill = document.getElementById('activeZoomPill');
-    const zoomTypeTag = document.getElementById('zoomTypeTag');
-    const statusText = document.getElementById('statusText');
-    const photoModeBtn = document.getElementById('photoModeBtn');
-    const videoModeBtn = document.getElementById('videoModeBtn');
-    const shutterBtn = document.getElementById('shutterBtn');
-    const shutterInner = document.getElementById('shutterInner');
-    const recIndicator = document.getElementById('recIndicator');
-    const recTimerText = document.getElementById('recTimerText');
-    const scrollGalleryBtn = document.getElementById('scrollGalleryBtn');
-    const gallerySection = document.getElementById('gallerySection');
-    const miniThumbImg = document.getElementById('miniThumbImg');
-    const thumbFallback = document.getElementById('thumbFallback');
-    const totalSavedPill = document.getElementById('totalSavedPill');
-    const mediaList = document.getElementById('mediaList');
-
-    let currentStream = null;
-    let streamAvailable = false;
-    let facingMode = 'environment';
-    let availableCameras = [];
-    let currentCameraIdx = 0;
-    let currentZoom = 1;
-    let hardwareZoomActive = false;
-    let flashEnabled = false;
-    let torchSupported = false;
-    let captureMode = 'photo';
-    let isRecording = false;
-    let mediaRecorder = null;
-    let recordedChunks = [];
-    let recTimerInterval = null;
-    let recSeconds = 0;
-    let recAnimationFrame = null;
-    let gpsWatchId = null;
-    let capturedItems = [];
-    let lastTileCoords = { lat: null, lng: null };
-    let lastGeocodedCoords = { lat: null, lng: null };
-
-    const gpsState = {
-      lat: null,
-      lng: null,
-      accuracy: null,
-      altitude: null,
-      address: 'Fetching address...',
-      dateTime: ''
-    };
-
-    function updateStatus(msg) {
-      statusText.textContent = msg;
-    }
-
-    function updateClock() {
-      gpsState.dateTime = new Date().toLocaleString('en-IN', {
-        year: 'numeric',
-        month: 'short',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: true
-      });
-      dateTimeDisplay.textContent = gpsState.dateTime;
-    }
-    setInterval(updateClock, 1000);
-    updateClock();
-
-    function updateCameraButtons() {
-      backCamBtn.classList.toggle('active', facingMode === 'environment');
-      frontCamBtn.classList.toggle('active', facingMode === 'user');
-    }
-
-    async function applyTorchState(turnOn) {
-      const track = currentStream ? currentStream.getVideoTracks()[0] : null;
-      if (!track || typeof track.getCapabilities !== 'function') {
-        torchSupported = false;
-        return false;
-      }
-      const caps = track.getCapabilities();
-      if (!caps.torch) {
-        torchSupported = false;
-        return false;
-      }
-      torchSupported = true;
-      try {
-        await track.applyConstraints({ torch: Boolean(turnOn) });
-        return true;
-      } catch (_) {
-        try {
-          await track.applyConstraints({ advanced: [{ torch: Boolean(turnOn) }] });
-          return true;
-        } catch (__) {
-          return false;
-        }
-      }
-    }
-
-    function updateFlashButtonUI() {
-      flashBtn.textContent = flashEnabled ? '⚡ ON' : '⚡ OFF';
-      flashBtn.classList.toggle('flash-on', flashEnabled);
-    }
-
-    async function toggleFlash() {
-      flashEnabled = !flashEnabled;
-      updateFlashButtonUI();
-
-      if (facingMode === 'environment') {
-        const applied = await applyTorchState(flashEnabled);
-        if (applied) {
-          updateStatus(flashEnabled ? 'Hardware Flash / Torch ON' : 'Hardware Flash / Torch OFF');
-        } else {
-          updateStatus(flashEnabled ? 'Flash ON (Screen Flash fallback)' : 'Flash OFF');
-        }
-      } else {
-        updateStatus(flashEnabled ? 'Front Flash (Screen Glow) ON' : 'Front Flash OFF');
-      }
-    }
-
-    async function refreshCameraDevices() {
-      try {
-        const devices = await navigator.mediaDevices.enumerateDevices();
-        availableCameras = devices.filter((d) => d.kind === 'videoinput');
-        lensIndexBadge.textContent = `${Math.min(currentCameraIdx + 1, Math.max(1, availableCameras.length))}/${Math.max(1, availableCameras.length)}`;
-      } catch (_) {}
-    }
-
-    async function setZoomLevel(zoomVal) {
-      currentZoom = parseFloat(zoomVal);
-      activeZoomPill.textContent = `${currentZoom.toFixed(1)}x`;
-
-      document.querySelectorAll('.zoom-btn').forEach((btn) => {
-        btn.classList.toggle('active', parseFloat(btn.dataset.zoom) === currentZoom);
-      });
-
-      const videoTrack = currentStream ? currentStream.getVideoTracks()[0] : null;
-      if (videoTrack && typeof videoTrack.getCapabilities === 'function') {
-        const caps = videoTrack.getCapabilities();
-        if (caps.zoom && currentZoom >= caps.zoom.min && currentZoom <= caps.zoom.max) {
-          try {
-            await videoTrack.applyConstraints({ advanced: [{ zoom: currentZoom }] });
-            hardwareZoomActive = true;
-            liveVideo.style.transform = facingMode === 'user' ? 'scaleX(-1) scale(1)' : 'scale(1)';
-            zoomTypeTag.textContent = 'HW ZOOM';
-            return;
-          } catch (_) {}
-        }
-      }
-
-      hardwareZoomActive = false;
-      const mirror = facingMode === 'user' ? 'scaleX(-1) ' : '';
-      liveVideo.style.transform = `${mirror}scale(${currentZoom})`;
-      zoomTypeTag.textContent = currentZoom < 1 ? 'WIDE' : 'DIGITAL';
-    }
-
-    async function startCamera(deviceId = null) {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        permissionOverlay.classList.add('show');
-        permissionDesc.textContent = 'Open this website over HTTPS in Chrome or Safari to use live camera.';
-        return;
-      }
-
-      if (currentStream) {
-        currentStream.getTracks().forEach((t) => t.stop());
-      }
-
-      updateCameraButtons();
-
-      const constraintsList = deviceId
-        ? [
-            { video: { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: captureMode === 'video' },
-            { video: { deviceId: { exact: deviceId } }, audio: false }
-          ]
-        : [
-            { video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: captureMode === 'video' },
-            { video: { facingMode: facingMode }, audio: false },
-            { video: true, audio: false }
-          ];
-
-      for (let i = 0; i < constraintsList.length; i++) {
-        try {
-          currentStream = await navigator.mediaDevices.getUserMedia(constraintsList[i]);
-          streamAvailable = true;
-          liveVideo.srcObject = currentStream;
-          await liveVideo.play();
-          permissionOverlay.classList.remove('show');
-
-          await refreshCameraDevices();
-          await setZoomLevel(currentZoom);
-
-          if (flashEnabled && facingMode === 'environment') {
-            await applyTorchState(true);
-          } else {
-            await applyTorchState(false);
-          }
-
-          updateStatus(`${facingMode === 'environment' ? 'Back' : 'Front'} Camera Live`);
-          return;
-        } catch (err) {
-          if (i === constraintsList.length - 1) {
-            streamAvailable = false;
-            permissionOverlay.classList.add('show');
-            permissionDesc.textContent = `Camera permission blocked (${err.name}). Allow Camera & Location in browser settings.`;
-            updateStatus(`Camera blocked: ${err.name}`);
-          }
-        }
-      }
-    }
-
-    function getOsmTileUrl(lat, lng, zoom = 16) {
-      const n = Math.pow(2, zoom);
-      const x = Math.floor(((lng + 180) / 360) * n);
-      const latRad = (lat * Math.PI) / 180;
-      const y = Math.floor(((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n);
-      return `https://tile.openstreetmap.org/${zoom}/${x}/${y}.png`;
-    }
-
-    function updateMiniMapTile(lat, lng) {
-      if (lastTileCoords.lat !== null && Math.abs(lastTileCoords.lat - lat) < 0.0003 && Math.abs(lastTileCoords.lng - lng) < 0.0003) return;
-      lastTileCoords = { lat, lng };
-      miniMapImg.onload = () => {
-        miniMapImg.classList.add('show');
-        radarFallback.style.display = 'none';
-      };
-      miniMapImg.onerror = () => {
-        miniMapImg.classList.remove('show');
-        radarFallback.style.display = 'inline';
-      };
-      miniMapImg.src = getOsmTileUrl(lat, lng, 16);
-    }
-
-    async function fetchReverseGeocode(lat, lng) {
-      if (lastGeocodedCoords.lat !== null && Math.abs(lastGeocodedCoords.lat - lat) < 0.0002 && Math.abs(lastGeocodedCoords.lng - lng) < 0.0002) return;
-      lastGeocodedCoords = { lat, lng };
-      try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18`);
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data && data.display_name) {
-          gpsState.address = data.display_name;
-          addressDisplay.textContent = gpsState.address;
-        }
-      } catch (_) {}
-    }
-
-    function initHighAccuracyGPS() {
-      if (!('geolocation' in navigator)) {
-        gpsLockLabel.textContent = 'GPS UNSUPPORTED';
-        return;
-      }
-      if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
-
-      gpsWatchId = navigator.geolocation.watchPosition(
-        (pos) => {
-          const { latitude, longitude, accuracy, altitude } = pos.coords;
-          gpsState.lat = latitude;
-          gpsState.lng = longitude;
-          gpsState.accuracy = accuracy;
-          gpsState.altitude = altitude;
-
-          gpsPulseDot.className = 'pulse-dot locked';
-          gpsLockLabel.textContent = 'GPS LOCKED • VERIFIED';
-          headerSubStatus.textContent = `LOCKED • ±${Math.round(accuracy)}M`;
-          latDisplay.textContent = latitude.toFixed(6);
-          lngDisplay.textContent = longitude.toFixed(6);
-          accuracyBadge.textContent = `±${Math.round(accuracy)}m`;
-          altDisplay.textContent = altitude !== null ? `ALT: ${Math.round(altitude)}m` : 'ALT: --m';
-
-          updateMiniMapTile(latitude, longitude);
-          fetchReverseGeocode(latitude, longitude);
-        },
-        (err) => {
-          gpsPulseDot.className = 'pulse-dot error';
-          gpsLockLabel.textContent = 'GPS ERROR';
-          addressDisplay.textContent = `Enable GPS & Location: ${err.message}`;
-        },
-        { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
-      );
-    }
-
-    function drawZoomedVideoFrame(ctx, targetW, targetH) {
-      const vw = liveVideo.videoWidth || targetW;
-      const vh = liveVideo.videoHeight || targetH;
-      const vAspect = vw / vh;
-      const tAspect = targetW / targetH;
-      let sx = 0, sy = 0, sw = vw, sh = vh;
-
-      if (vAspect > tAspect) {
-        sw = vh * tAspect;
-        sx = (vw - sw) / 2;
-      } else {
-        sh = vw / tAspect;
-        sy = (vh - sh) / 2;
-      }
-
-      ctx.save();
-      if (facingMode === 'user') {
-        ctx.translate(targetW, 0);
-        ctx.scale(-1, 1);
-      }
-
-      if (!hardwareZoomActive && currentZoom !== 1) {
-        if (currentZoom > 1) {
-          const zw = sw / currentZoom;
-          const zh = sh / currentZoom;
-          ctx.drawImage(liveVideo, sx + (sw - zw) / 2, sy + (sh - zh) / 2, zw, zh, 0, 0, targetW, targetH);
-        } else {
-          ctx.fillStyle = '#05060a';
-          ctx.fillRect(0, 0, targetW, targetH);
-          const dw = targetW * currentZoom;
-          const dh = targetH * currentZoom;
-          ctx.drawImage(liveVideo, sx, sy, sw, sh, (targetW - dw) / 2, (targetH - dh) / 2, dw, dh);
-        }
-      } else {
-        ctx.drawImage(liveVideo, sx, sy, sw, sh, 0, 0, targetW, targetH);
-      }
-      ctx.restore();
-    }
-
-    function wrapCanvasText(ctx, text, maxWidth, maxLines) {
-      const words = (text || '').split(' ');
-      const lines = [];
-      let line = '';
-      for (let i = 0; i < words.length; i++) {
-        const test = line ? `${line} ${words[i]}` : words[i];
-        if (ctx.measureText(test).width <= maxWidth) {
-          line = test;
-        } else {
-          if (line) lines.push(line);
-          line = words[i];
-          if (lines.length === maxLines - 1) break;
-        }
-      }
-      if (line && lines.length < maxLines) lines.push(line);
-      return lines;
-    }
-
-    function burnGpsStampCard(ctx, w, h) {
-      const pad = Math.max(16, Math.round(w * 0.03));
-      const cardH = Math.max(140, Math.round(h * 0.17));
-      const cardW = w - pad * 2;
-      const x0 = pad;
-      const y0 = h - cardH - pad;
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(x0, y0, cardW, cardH, 16);
-      ctx.fillStyle = 'rgba(6, 9, 15, 0.88)';
-      ctx.fill();
-      ctx.lineWidth = Math.max(2, Math.round(w * 0.0035));
-      ctx.strokeStyle = '#ffae00';
-      ctx.stroke();
-
-      const mapPad = Math.round(cardH * 0.11);
-      const mapSize = cardH - mapPad * 2;
-      const mapX = x0 + mapPad;
-      const mapY = y0 + mapPad;
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(mapX, mapY, mapSize, mapSize, 10);
-      ctx.clip();
-      if (miniMapImg.classList.contains('show') && miniMapImg.complete && miniMapImg.naturalWidth > 0) {
-        try {
-          ctx.drawImage(miniMapImg, mapX, mapY, mapSize, mapSize);
-        } catch (_) {
-          ctx.fillStyle = '#0f172a';
-          ctx.fillRect(mapX, mapY, mapSize, mapSize);
-        }
-      } else {
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(mapX, mapY, mapSize, mapSize);
-      }
-      ctx.beginPath();
-      ctx.arc(mapX + mapSize / 2, mapY + mapSize / 2, Math.max(5, mapSize * 0.08), 0, Math.PI * 2);
-      ctx.fillStyle = '#ff6b00';
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#fff';
-      ctx.stroke();
-      ctx.restore();
-
-      const tx = mapX + mapSize + mapPad * 1.1;
-      const maxW = x0 + cardW - tx - mapPad;
-      const titleF = Math.max(13, Math.round(w * 0.024));
-      const coordF = Math.max(14, Math.round(w * 0.027));
-      const addrF = Math.max(11, Math.round(w * 0.02));
-      const metaF = Math.max(10, Math.round(w * 0.018));
-
-      let cy = mapY + titleF;
-      ctx.fillStyle = '#ffae00';
-      ctx.font = `800 ${titleF}px system-ui, sans-serif`;
-      const accTxt = gpsState.accuracy !== null ? `±${Math.round(gpsState.accuracy)}m` : '--m';
-      ctx.fillText(`PRO GPS CAM • ${currentZoom.toFixed(1)}x • ${accTxt}`, tx, cy, maxW);
-
-      cy += coordF + Math.round(cardH * 0.06);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = `700 ${coordF}px monospace`;
-      const latS = gpsState.lat !== null ? `${gpsState.lat.toFixed(6)}°` : 'LOCKING...';
-      const lngS = gpsState.lng !== null ? `${gpsState.lng.toFixed(6)}°` : 'LOCKING...';
-      ctx.fillText(`LAT ${latS}  LNG ${lngS}`, tx, cy, maxW);
-
-      cy += addrF + Math.round(cardH * 0.06);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = `500 ${addrF}px system-ui, sans-serif`;
-      wrapCanvasText(ctx, gpsState.address, maxW, 2).forEach((ln, idx) => {
-        ctx.fillText(ln, tx, cy + idx * (addrF + 4), maxW);
-      });
-
-      ctx.fillStyle = '#00f5d4';
-      ctx.font = `700 ${metaF}px monospace`;
-      const altS = gpsState.altitude !== null ? `ALT ${Math.round(gpsState.altitude)}m` : 'ALT --m';
-      ctx.fillText(`${altS} | ${gpsState.dateTime}`, tx, y0 + cardH - mapPad, maxW);
-      ctx.restore();
-    }
-
-    function takeStampedSnapshot() {
-      const targetW = 1080;
-      const targetH = 1440;
-      photoCanvas.width = targetW;
-      photoCanvas.height = targetH;
-      const ctx = photoCanvas.getContext('2d');
-
-      drawZoomedVideoFrame(ctx, targetW, targetH);
-      burnGpsStampCard(ctx, targetW, targetH);
-
-      photoCanvas.toBlob((blob) => {
-        if (!blob) return;
-        const url = URL.createObjectURL(blob);
-        const filename = `GPS_CAM_${Date.now()}.jpg`;
-        addCapturedItem({
-          kind: 'photo',
-          url,
-          blob,
-          filename,
-          mimeType: 'image/jpeg',
-          coords: gpsState.lat !== null ? `${gpsState.lat.toFixed(6)}, ${gpsState.lng.toFixed(6)}` : 'GPS Pending',
-          timestamp: gpsState.dateTime
-        });
-
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        updateStatus('Photo saved with GPS stamp!');
-      }, 'image/jpeg', 0.94);
-    }
-
-    async function handlePhotoCapture() {
-      if (!liveVideo.videoWidth) {
-        permissionOverlay.classList.add('show');
-        return;
-      }
-
-      if (flashEnabled) {
-        if (facingMode === 'environment' && torchSupported) {
-          await applyTorchState(true);
-          setTimeout(() => {
-            takeStampedSnapshot();
-          }, 120);
-        } else {
-          screenFlash.classList.add('active');
-          setTimeout(() => {
-            takeStampedSnapshot();
-            setTimeout(() => screenFlash.classList.remove('active'), 160);
-          }, 200);
-        }
-      } else {
-        liveVideo.style.opacity = '0.35';
-        setTimeout(() => { liveVideo.style.opacity = '1'; }, 100);
-        takeStampedSnapshot();
-      }
-    }
-
-    function toggleVideoRecording() {
-      if (!isRecording) {
-        if (!liveVideo.videoWidth) return;
-        const recW = 720, recH = 960;
-        videoStampCanvas.width = recW;
-        videoStampCanvas.height = recH;
-        const vCtx = videoStampCanvas.getContext('2d');
-
-        function drawFrame() {
-          if (!isRecording) return;
-          drawZoomedVideoFrame(vCtx, recW, recH);
-          burnGpsStampCard(vCtx, recW, recH);
-          recAnimationFrame = requestAnimationFrame(drawFrame);
-        }
-
-        const stream = videoStampCanvas.captureStream(30);
-        if (currentStream) {
-          currentStream.getAudioTracks().forEach((t) => stream.addTrack(t));
-        }
-
-        recordedChunks = [];
-        const mime = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find((m) => MediaRecorder.isTypeSupported(m)) || '';
-        mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
-
-        mediaRecorder.ondataavailable = (e) => {
-          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
-        };
-        mediaRecorder.onstop = () => {
-          cancelAnimationFrame(recAnimationFrame);
-          const finalMime = mediaRecorder.mimeType || 'video/webm';
-          const ext = finalMime.includes('mp4') ? 'mp4' : 'webm';
-          const blob = new Blob(recordedChunks, { type: finalMime });
-          const url = URL.createObjectURL(blob);
-          addCapturedItem({
-            kind: 'video',
-            url,
-            blob,
-            filename: `GPS_VIDEO_${Date.now()}.${ext}`,
-            mimeType: finalMime,
-            coords: gpsState.lat !== null ? `${gpsState.lat.toFixed(6)}, ${gpsState.lng.toFixed(6)}` : 'GPS Pending',
-            timestamp: gpsState.dateTime
-          });
-          updateStatus('Video ready! Save or Share below.');
-        };
-
-        isRecording = true;
-        drawFrame();
-        mediaRecorder.start(250);
-        shutterInner.classList.add('recording');
-        recIndicator.classList.add('show');
-        recSeconds = 0;
-        recTimerText.textContent = '00:00';
-        recTimerInterval = setInterval(() => {
-          recSeconds++;
-          recTimerText.textContent = `${String(Math.floor(recSeconds / 60)).padStart(2, '0')}:${String(recSeconds % 60).padStart(2, '0')}`;
-        }, 1000);
-        updateStatus('Recording GPS video...');
-      } else {
-        isRecording = false;
-        clearInterval(recTimerInterval);
-        if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
-        shutterInner.classList.remove('recording');
-        recIndicator.classList.remove('show');
-      }
-    }
-
-    function addCapturedItem(item) {
-      capturedItems.unshift(item);
-      totalSavedPill.textContent = `${capturedItems.length} item${capturedItems.length === 1 ? '' : 's'}`;
-      if (item.kind === 'photo') {
-        miniThumbImg.src = item.url;
-        miniThumbImg.classList.add('show');
-        thumbFallback.style.display = 'none';
-      }
-      renderGallery();
-    }
-
-    function renderGallery() {
-      mediaList.innerHTML = '';
-      capturedItems.forEach((item) => {
-        const card = document.createElement('div');
-        card.className = 'media-card';
-
-        const el = item.kind === 'photo' ? document.createElement('img') : document.createElement('video');
-        el.src = item.url;
-        if (item.kind === 'video') {
-          el.controls = true;
-          el.playsInline = true;
-        }
-        card.appendChild(el);
-
-        const meta = document.createElement('div');
-        meta.className = 'media-meta';
-        meta.innerHTML = `<div class="media-coords"><span>${item.kind.toUpperCase()} • ${item.coords}</span><span>${item.timestamp}</span></div>`;
-
-        const row = document.createElement('div');
-        row.className = 'btn-row';
-
-        const saveBtn = document.createElement('button');
-        saveBtn.className = 'btn-save';
-        saveBtn.textContent = 'Save to Phone';
-        saveBtn.onclick = () => {
-          const a = document.createElement('a');
-          a.href = item.url;
-          a.download = item.filename;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-        };
-
-        const shareBtn = document.createElement('button');
-        shareBtn.className = 'btn-share';
-        shareBtn.textContent = 'Share / Gallery';
-        shareBtn.onclick = async () => {
-          try {
-            const file = new File([item.blob], item.filename, { type: item.mimeType });
-            if (navigator.canShare && navigator.canShare({ files: [file] })) {
-              await navigator.share({ files: [file], title: item.filename });
-            } else {
-              saveBtn.click();
-            }
-          } catch (_) {}
-        };
-
-        row.appendChild(saveBtn);
-        row.appendChild(shareBtn);
-        meta.appendChild(row);
-        card.appendChild(meta);
-        mediaList.appendChild(card);
-      });
-    }
-
-    startAppBtn.addEventListener('click', () => {
-      initHighAccuracyGPS();
-      startCamera();
-    });
-
-    flashBtn.addEventListener('click', toggleFlash);
-
-    backCamBtn.addEventListener('click', () => {
-      facingMode = 'environment';
-      currentCameraIdx = 0;
-      startCamera();
-    });
-
-    frontCamBtn.addEventListener('click', () => {
-      facingMode = 'user';
-      startCamera();
-    });
-
-    flipBottomBtn.addEventListener('click', () => {
-      facingMode = facingMode === 'environment' ? 'user' : 'environment';
-      startCamera();
-    });
-
-    switchLensBtn.addEventListener('click', () => {
-      if (availableCameras.length <= 1) {
-        facingMode = facingMode === 'environment' ? 'user' : 'environment';
-        startCamera();
-        return;
-      }
-      currentCameraIdx = (currentCameraIdx + 1) % availableCameras.length;
-      startCamera(availableCameras[currentCameraIdx].deviceId);
-    });
-
-    zoomControls.addEventListener('click', (e) => {
-      const btn = e.target.closest('.zoom-btn');
-      if (btn) setZoomLevel(btn.dataset.zoom);
-    });
-
-    photoModeBtn.addEventListener('click', () => {
-      if (isRecording) return;
-      captureMode = 'photo';
-      photoModeBtn.classList.add('active');
-      videoModeBtn.classList.remove('active');
-      shutterInner.classList.remove('video');
-      if (streamAvailable) startCamera();
-    });
-
-    videoModeBtn.addEventListener('click', () => {
-      if (isRecording) return;
-      captureMode = 'video';
-      videoModeBtn.classList.add('active');
-      photoModeBtn.classList.remove('active');
-      shutterInner.classList.add('video');
-      if (streamAvailable) startCamera();
-    });
-
-    shutterBtn.addEventListener('click', () => {
-      if (captureMode === 'photo') handlePhotoCapture();
-      else toggleVideoRecording();
-    });
-
-    refreshGpsBtn.addEventListener('click', () => {
-      initHighAccuracyGPS();
-      updateStatus('Refreshing GPS fix...');
-    });
-
-    scrollGalleryBtn.addEventListener('click', () => {
-      gallerySection.scrollIntoView({ behavior: 'smooth' });
-    });
-
-    window.addEventListener('load', () => {
-      initHighAccuracyGPS();
-      startCamera();
-    });
-  </script>
+<div id="app">
+<section id="cam">
+  <div class="row" id="top"><button id="fl">⚡ OFF</button><button data-r="1:1">1:1</button><button data-r="4:3" class="on">4:3</button><button data-r="3:4">3:4</button><button data-r="16:9">16:9</button></div>
+  <div id="stage"><div id="vf"><video id="v" autoplay muted playsinline></video><canvas id="ov"></canvas><span class="chip" id="gps">GPS searching…</span><span class="chip" id="rec">● REC 00:00</span></div></div>
+  <div class="row glass" id="zb"><button data-z="0.5">0.5x</button><button data-z="1" class="on">1.0x</button><button data-z="2">2.0x</button><button data-z="3">3.0x</button><button data-z="5">5.0x</button></div>
+  <div class="row"><button id="bk" class="on">Back</button><button id="ft">Front</button><button id="fp">⟲ Flip</button><button id="ln">Lens 1/1</button></div>
+  <div id="sr"><div class="col"><button data-m="photo" class="on">Photo</button><button data-m="video">Video</button></div><button id="shut" aria-label="Shutter"></button><button id="gb">▦ 0</button></div>
+</section>
+<section id="gal">
+  <h2>Captured GPS Media</h2>
+  <div id="gg"></div>
+  <button id="up">↑ Back to Camera</button>
+</section>
+</div>
+<div id="flash"></div><div id="toast"></div>
+<div id="err"><div class="glass box"><h2 id="et"></h2><p id="em"></p><button id="eb" class="on">Retry</button></div></div>
+<script>
+(()=>{'use strict';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const RAT={'1:1':1,'4:3':4/3,'3:4':3/4,'16:9':16/9};
+const S={facing:'environment',devId:null,stream:null,track:null,caps:{},lenses:[],zoom:1,ratio:'4:3',mode:'photo',flash:false,torch:false,dig:1,pos:null,addr:'',tile:null,tileKey:'',gp:null,gt:0,rec:null,media:[],busy:false};
+const vid=$('#v'),vf=$('#vf'),ov=$('#ov'),octx=ov.getContext('2d'),flashEl=$('#flash');
+const DF=new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),p2=n=>String(n).padStart(2,'0');
+let toastT,geoBusy=false,rq=0;
+function toast(m){const t=$('#toast');t.textContent=m;t.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>t.style.opacity=0,2800)}
+function showErr(t,m){$('#et').textContent=t;$('#em').textContent=m;$('#err').style.display='flex'}
+const hideErr=()=>{$('#err').style.display='none'};
+const locked=()=>{if(S.rec){toast('Stop recording first');return true}return false};
+
+/* ---------- Camera engine ---------- */
+function stopStream(){if(S.stream)S.stream.getTracks().forEach(t=>t.stop());S.stream=S.track=null;S.torch=false}
+async function startCamera(){
+  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){showErr('Camera Unavailable','This app needs a secure (HTTPS) connection and a browser with camera support, such as Chrome on Android or Safari on iOS.');return}
+  stopStream();
+  const vb={width:{ideal:1920},height:{ideal:1080}};
+  const sel=S.devId?{deviceId:{exact:S.devId}}:{facingMode:{ideal:S.facing}};
+  const tries=[{...sel,...vb},sel,{facingMode:{ideal:S.facing}},true];
+  let st=null,err=null;
+  for(const v of tries){
+    try{st=await navigator.mediaDevices.getUserMedia({video:v,audio:false});break}
+    catch(e){err=e;if(e.name==='NotAllowedError'||e.name==='SecurityError')break}
+  }
+  if(!st){
+    const n=err&&err.name;
+    showErr('Camera Access Problem',n==='NotAllowedError'||n==='SecurityError'?'Camera permission was denied. Allow camera access in your browser site settings, then tap Retry.':n==='NotFoundError'?'No camera was found on this device.':n==='NotReadableError'?'The camera is being used by another app. Close it and tap Retry.':'The camera could not be started'+(err&&err.message?': '+err.message:'.'));
+    return;
+  }
+  S.stream=st;S.track=st.getVideoTracks()[0];vid.srcObject=st;
+  try{await vid.play()}catch(e){}
+  const set=S.track.getSettings?S.track.getSettings():{};
+  S.devId=set.deviceId||S.devId;
+  if(set.facingMode)S.facing=set.facingMode==='user'?'user':'environment';
+  try{S.caps=S.track.getCapabilities?S.track.getCapabilities():{}}catch(e){S.caps={}}
+  await refreshLenses();
+  await setZoom(S.zoom,true);
+  await applyTorch();
+  hideErr();fit();ui();
+}
+const isFront=d=>/front|user|face/i.test(d.label);
+async function refreshLenses(){
+  try{
+    const all=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+    const f=S.facing==='user',same=all.filter(d=>d.label&&isFront(d)===f);
+    S.lenses=same.length?same:all;
+  }catch(e){S.lenses=[]}
+}
+function setFacing(f){if(locked())return;S.facing=f;S.devId=null;startCamera()}
+function nextLens(){
+  if(locked())return;
+  if(S.lenses.length<2){toast('Only one lens is available on this camera');return}
+  const i=S.lenses.findIndex(d=>d.deviceId===S.devId);
+  S.devId=S.lenses[(i+1)%S.lenses.length].deviceId;startCamera();
+}
+async function setZoom(z,quiet){
+  S.zoom=z;
+  const zc=S.caps.zoom,cur=S.lenses.find(d=>d.deviceId===S.devId),curUltra=cur&&/ultra/i.test(cur.label);
+  const lo=zc&&typeof zc.min==='number'?zc.min:1;
+  if(!quiet&&!S.rec){
+    if(z<lo&&!curUltra){const u=S.lenses.find(d=>/ultra/i.test(d.label));if(u){S.devId=u.deviceId;return startCamera()}}
+    if(z>=1&&curUltra){const m=S.lenses.find(d=>!/ultra/i.test(d.label));if(m){S.devId=m.deviceId;return startCamera()}}
+  }
+  let hw=1,dig=Math.max(1,z);
+  if(zc&&typeof zc.max==='number'){
+    hw=Math.min(Math.max(z,zc.min),zc.max);dig=Math.max(1,z/hw);
+    try{await S.track.applyConstraints({advanced:[{zoom:hw}]})}catch(e){hw=1;dig=Math.max(1,z)}
+  }
+  S.dig=dig;
+  vid.style.transform='scale('+(S.facing==='user'?-dig:dig)+','+dig+')';
+  if(z<1&&!curUltra&&dig===1&&!quiet)toast('0.5x needs an ultra-wide lens. Try the Lens button.');
+  ui();redraw();
+}
+async function applyTorch(){
+  S.torch=false;const t=S.track;if(!t)return;
+  const can=S.caps&&S.caps.torch;
+  if(S.flash&&can&&S.facing!=='user'){
+    try{await t.applyConstraints({torch:true});S.torch=true}
+    catch(e){try{await t.applyConstraints({advanced:[{torch:true}]});S.torch=true}catch(e2){}}
+  }else if(can){try{await t.applyConstraints({advanced:[{torch:false}]})}catch(e){}}
+}
+async function toggleFlash(){
+  S.flash=!S.flash;await applyTorch();ui();
+  toast(S.flash?(S.torch?'Flash ON: hardware torch':'Flash ON: screen flash'):'Flash OFF');
+}
+const needScreen=()=>S.flash&&!S.torch;
+function ui(){
+  $('#fl').textContent='⚡ '+(S.flash?'ON':'OFF');$('#fl').classList.toggle('on',S.flash);
+  $$('[data-r]').forEach(b=>b.classList.toggle('on',b.dataset.r===S.ratio));
+  $$('[data-z]').forEach(b=>b.classList.toggle('on',+b.dataset.z===S.zoom));
+  $$('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));
+  $('#bk').classList.toggle('on',S.facing!=='user');$('#ft').classList.toggle('on',S.facing==='user');
+  const n=S.lenses.length||1,i=Math.max(0,S.lenses.findIndex(d=>d.deviceId===S.devId));
+  $('#ln').textContent='Lens '+(i+1)+'/'+n;
+  $('#gb').textContent='▦ '+S.media.length;
+  document.body.classList.toggle('vid',S.mode==='video');
+}
+function fit(){
+  const st=$('#stage'),r=RAT[S.ratio],w=Math.max(10,Math.min(st.clientWidth,st.clientHeight*r)),h=w/r,d=Math.min(window.devicePixelRatio||1,2);
+  vf.style.width=w+'px';vf.style.height=h+'px';ov.width=Math.round(w*d);ov.height=Math.round(h*d);redraw();
+}
+
+/* ---------- GPS telemetry ---------- */
+function startGps(){
+  const chip=$('#gps');
+  if(!navigator.geolocation){chip.textContent='GPS unsupported';chip.style.borderColor=chip.style.color='#ff2e63';return}
+  navigator.geolocation.watchPosition(p=>{
+    const c=p.coords;S.pos={lat:c.latitude,lon:c.longitude,acc:c.accuracy,alt:c.altitude};
+    chip.textContent='GPS ±'+Math.round(c.accuracy)+' m';chip.style.borderColor=chip.style.color='';
+    updateTile();geocode();redraw();
+  },e=>{
+    if(e.code===1){chip.textContent='GPS BLOCKED';chip.style.borderColor=chip.style.color='#ff2e63';toast('Location access is blocked. Allow it in your browser settings to stamp coordinates.')}
+    else chip.textContent='GPS searching…';
+  },{enableHighAccuracy:true,maximumAge:0,timeout:15000});
+}
+function tp(lat,lon){
+  const n=65536,la=Math.max(-85.05,Math.min(85.05,lat))*Math.PI/180,xf=(lon+180)/360*n,yf=(1-Math.log(Math.tan(la)+1/Math.cos(la))/Math.PI)/2*n;
+  return{x:Math.floor(xf),y:Math.floor(yf),fx:xf%1,fy:yf%1};
+}
+function updateTile(){
+  const t=tp(S.pos.lat,S.pos.lon),key=t.x+'/'+t.y;
+  if(key===S.tileKey)return;
+  S.tileKey=key;S.tile=null;
+  const im=new Image();im.crossOrigin='anonymous';
+  im.onload=()=>{if(S.tileKey===key){S.tile=im;redraw()}};
+  im.src='https://tile.openstreetmap.org/16/'+key+'.png';
+}
+async function geocode(){
+  const p=S.pos,L=S.gp,now=Date.now();
+  if(!p||geoBusy)return;
+  if(L&&Math.abs(L.lat-p.lat)<2e-4&&Math.abs(L.lon-p.lon)<2e-4)return;
+  if(L&&now-S.gt<10000)return;
+  geoBusy=true;S.gt=now;S.gp={lat:p.lat,lon:p.lon};
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),8000);
+  try{
+    const r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat='+p.lat+'&lon='+p.lon,{signal:ctl.signal});
+    const j=await r.json();
+    if(j&&j.display_name)S.addr=j.display_name;else S.gp=L;
+  }catch(e){S.gp=L}
+  clearTimeout(to);geoBusy=false;redraw();
+}
+
+/* ---------- Stamp card (shared by preview, photo, video) ---------- */
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+function wrap(x,t,w,n){
+  const L=[];let c='';
+  for(const s of t.split(/\s+/)){const k=c?c+' '+s:s;if(c&&x.measureText(k).width>w){L.push(c);c=s}else c=k}
+  if(c)L.push(c);
+  if(L.length>n){L.length=n;let s=L[n-1];while(s.length>1&&x.measureText(s+'…').width>w)s=s.slice(0,-1);L[n-1]=s+'…'}
+  return L;
+}
+function drawStamp(x,W,H,d){
+  const u=Math.min(W/360,H/240),m=8*u,ch=76*u,cw=W-2*m,cx=m,cy=H-m-ch,ms=64*u,mx=cx+6*u,my=cy+6*u,p=S.pos,F='system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+  x.save();
+  x.shadowColor='rgba(255,107,0,.7)';x.shadowBlur=8*u;rr(x,cx,cy,cw,ch,10*u);x.fillStyle='rgba(5,6,10,.7)';x.fill();x.shadowBlur=0;
+  const g=x.createLinearGradient(cx,cy,cx+cw,cy+ch);g.addColorStop(0,'#ffae00');g.addColorStop(1,'#ff6b00');
+  x.strokeStyle=g;x.lineWidth=1.6*u;x.stroke();
+  x.save();rr(x,mx,my,ms,ms,7*u);x.clip();
+  if(S.tile&&p)x.drawImage(S.tile,mx,my,ms,ms);
+  else{x.fillStyle='#0b1a22';x.fillRect(mx,my,ms,ms);x.strokeStyle='rgba(0,245,212,.28)';x.lineWidth=u;
+    for(let i=1;i<4;i++){x.beginPath();x.moveTo(mx+ms*i/4,my);x.lineTo(mx+ms*i/4,my+ms);x.moveTo(mx,my+ms*i/4);x.lineTo(mx+ms,my+ms*i/4);x.stroke()}}
+  x.restore();
+  if(p){
+    const t=tp(p.lat,p.lon),px=S.tile?mx+t.fx*ms:mx+ms/2,py=S.tile?my+t.fy*ms:my+ms/2;
+    x.shadowColor='#ff2e63';x.shadowBlur=6*u;x.beginPath();x.arc(px,py,4*u,0,6.2832);x.fillStyle='#ff2e63';x.fill();
+    x.shadowBlur=0;x.strokeStyle='#fff';x.lineWidth=1.4*u;x.stroke();
+  }
+  rr(x,mx,my,ms,ms,7*u);x.strokeStyle='#00f5d4';x.lineWidth=1.2*u;x.stroke();
+  if(S.tile){x.font='600 '+4.6*u+'px '+F;x.fillStyle='#fff';x.shadowColor='#000';x.shadowBlur=2*u;x.fillText('© OpenStreetMap',mx+3*u,my+ms-3*u);x.shadowBlur=0}
+  const tx=mx+ms+8*u,tw=cx+cw-tx-6*u;
+  x.font='700 '+9.5*u+'px '+F;x.fillStyle='#fff';
+  wrap(x,S.addr||(p?'Locating address…':'Waiting for GPS signal…'),tw,2).forEach((l,i)=>x.fillText(l,tx,cy+15*u+i*11*u));
+  x.fillStyle='#00f5d4';
+  x.fillText(p?'LAT '+p.lat.toFixed(6)+'°  LON '+p.lon.toFixed(6)+'°':'LAT --  LON --',tx,cy+41*u);
+  x.font='600 '+9*u+'px '+F;x.fillStyle='#ffae00';
+  x.fillText('±'+(p?Math.round(p.acc):'--')+' m · ALT '+(p&&p.alt!=null?Math.round(p.alt):'--')+' m · '+S.zoom.toFixed(1)+'x · '+S.ratio,tx,cy+53*u);
+  x.fillStyle='rgba(255,255,255,.88)';x.fillText(DF.format(d),tx,cy+66*u);
+  x.restore();
+}
+function redraw(){
+  if(rq)return;
+  rq=requestAnimationFrame(()=>{rq=0;octx.clearRect(0,0,ov.width,ov.height);drawStamp(octx,ov.width,ov.height,new Date())});
+}
+
+/* ---------- Capture ---------- */
+function geom(cap){
+  const vw=vid.videoWidth,vh=vid.videoHeight,r=RAT[S.ratio];
+  let sw=vw,sh=vw/r;if(sh>vh){sh=vh;sw=vh*r}
+  sw/=S.dig;sh/=S.dig;
+  const k=Math.min(1,cap/Math.max(sw,sh));
+  return{sx:(vw-sw)/2,sy:(vh-sh)/2,sw,sh,W:Math.round(sw*k/2)*2,H:Math.round(sh*k/2)*2};
+}
+function showFlash(c){flashEl.className=c;flashEl.style.display='block'}
+const hideFlash=()=>{flashEl.style.display='none'};
+async function photo(){
+  if(!vid.videoWidth){toast('Camera is not ready yet');return}
+  const scr=needScreen();
+  try{
+    if(scr){showFlash('');await sleep(450)}else if(S.torch)await sleep(150);
+    const g=geom(3200),c=document.createElement('canvas');c.width=g.W;c.height=g.H;
+    const x=c.getContext('2d');x.drawImage(vid,g.sx,g.sy,g.sw,g.sh,0,0,g.W,g.H);drawStamp(x,g.W,g.H,new Date());
+    hideFlash();
+    const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.94));
+    if(!b)throw new Error('Could not encode the image');
+    addMedia(b,'image','jpg');
+  }finally{hideFlash()}
+}
+async function startRec(){
+  if(!window.MediaRecorder){toast('Video recording is not supported in this browser');return}
+  if(!vid.videoWidth){toast('Camera is not ready yet');return}
+  const g=geom(1280),W=g.W,H=g.H,c=document.createElement('canvas'),l=document.createElement('canvas');
+  c.width=l.width=W;c.height=l.height=H;
+  const x=c.getContext('2d'),lx=l.getContext('2d'),out=c.captureStream(30);
+  let mic=null;
+  try{mic=await navigator.mediaDevices.getUserMedia({audio:true});mic.getAudioTracks().forEach(t=>out.addTrack(t))}
+  catch(e){toast('Microphone unavailable: recording without audio')}
+  const types=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  const mime=types.find(t=>MediaRecorder.isTypeSupported(t))||'';
+  const rc=new MediaRecorder(out,mime?{mimeType:mime,videoBitsPerSecond:5e6}:{videoBitsPerSecond:5e6});
+  const R=S.rec={rc,run:true,raf:0,tm:0,t0:Date.now(),chunks:[]};
+  rc.ondataavailable=e=>{if(e.data&&e.data.size)R.chunks.push(e.data)};
+  rc.onerror=()=>toast('Recording error occurred');
+  rc.onstop=()=>{
+    R.run=false;cancelAnimationFrame(R.raf);clearInterval(R.tm);
+    out.getTracks().forEach(t=>t.stop());if(mic)mic.getTracks().forEach(t=>t.stop());
+    S.rec=null;hideFlash();document.body.classList.remove('recording');$('#rec').style.display='none';
+    const type=rc.mimeType||mime||'video/webm';
+    if(R.chunks.length)addMedia(new Blob(R.chunks,{type}),'video',/mp4/.test(type)?'mp4':'webm');else toast('Nothing was recorded');
+  };
+  let last=-1e4;
+  const loop=t=>{
+    if(!R.run)return;
+    if(t-last>=1000){lx.clearRect(0,0,W,H);drawStamp(lx,W,H,new Date());last=t}
+    const q=geom(1280);x.drawImage(vid,q.sx,q.sy,q.sw,q.sh,0,0,W,H);x.drawImage(l,0,0);
+    R.raf=requestAnimationFrame(loop);
+  };
+  R.raf=requestAnimationFrame(loop);
+  rc.start(1000);
+  R.tm=setInterval(()=>{const s=Math.floor((Date.now()-R.t0)/1000);$('#rec').textContent='● REC '+p2(s/60|0)+':'+p2(s%60)},500);
+  $('#rec').textContent='● REC 00:00';$('#rec').style.display='block';document.body.classList.add('recording');
+  if(needScreen())showFlash('frame');
+}
+function stopRec(){const R=S.rec;if(!R)return;R.run=false;try{R.rc.stop()}catch(e){}}
+
+/* ---------- Gallery, save & share ---------- */
+function stampName(){return new Date().toISOString().replace(/[-:T]/g,'').slice(0,14)}
+function download(m){const a=document.createElement('a');a.href=m.url;a.download=m.n;document.body.appendChild(a);a.click();a.remove()}
+function addMedia(b,type,ext){
+  const m={b,type,n:'GPS-'+(type==='image'?'IMG':'VID')+'-'+stampName()+'.'+ext,url:URL.createObjectURL(b),mime:(b.type||'').split(';')[0]};
+  S.media.unshift(m);
+  if(S.media.length>30)URL.revokeObjectURL(S.media.pop().url);
+  renderGal();download(m);toast((type==='image'?'Photo':'Video')+' saved');
+}
+function renderGal(){
+  $('#gg').innerHTML=S.media.length?S.media.map((m,i)=>'<article class="glass card">'+(m.type==='image'?'<img src="'+m.url+'" alt="Captured GPS photo">':'<video src="'+m.url+'" controls playsinline preload="metadata"></video>')+'<div class="row"><button data-s="'+i+'">Save to Phone</button><button data-h="'+i+'">Share / Gallery</button><button data-d="'+i+'" aria-label="Delete">✕</button></div></article>').join(''):'<p class="empty">No captures yet. Take a photo or record a video and it will appear here.</p>';
+  ui();
+}
+async function share(m){
+  try{
+    const f=new File([m.b],m.n,{type:m.mime});
+    if(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'GPS Map Camera'});
+    else{download(m);toast('Sharing is not supported here. The file was downloaded instead.')}
+  }catch(e){if(e.name!=='AbortError')toast('Share failed: '+(e.message||e.name))}
+}
+
+/* ---------- Events ---------- */
+$('#fl').onclick=toggleFlash;
+$$('[data-r]').forEach(b=>b.onclick=()=>{if(locked())return;S.ratio=b.dataset.r;ui();fit()});
+$$('[data-z]').forEach(b=>b.onclick=()=>setZoom(+b.dataset.z));
+$$('[data-m]').forEach(b=>b.onclick=()=>{if(locked())return;S.mode=b.dataset.m;ui()});
+$('#bk').onclick=()=>setFacing('environment');
+$('#ft').onclick=()=>setFacing('user');
+$('#fp').onclick=()=>setFacing(S.facing==='user'?'environment':'user');
+$('#ln').onclick=nextLens;
+$('#eb').onclick=()=>{hideErr();startCamera()};
+$('#gb').onclick=()=>$('#gal').scrollIntoView({behavior:'smooth'});
+$('#up').onclick=()=>$('#cam').scrollIntoView({behavior:'smooth'});
+$('#shut').onclick=async()=>{
+  if(S.busy)return;S.busy=true;
+  try{if(S.mode==='photo')await photo();else if(S.rec)stopRec();else await startRec()}
+  catch(e){toast('Capture failed: '+(e.message||e.name))}
+  S.busy=false;
+};
+$('#gg').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const d=b.dataset;
+  if(d.s!==undefined)download(S.media[+d.s]);
+  else if(d.h!==undefined)share(S.media[+d.h]);
+  else if(d.d!==undefined){URL.revokeObjectURL(S.media[+d.d].url);S.media.splice(+d.d,1);renderGal()}
+};
+if(window.ResizeObserver)new ResizeObserver(fit).observe($('#stage'));
+addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!S.rec&&(!S.stream||!S.stream.active))startCamera()});
+addEventListener('pagehide',()=>{stopRec();stopStream()});
+setInterval(redraw,1000);
+
+renderGal();fit();ui();startGps();startCamera();
+})();
+</script>
 </body>
 </html>
