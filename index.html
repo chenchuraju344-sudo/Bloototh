@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -906,27 +906,6 @@
       }
     }
 
-    function updateFlashButtonUI() {
-      flashBtn.textContent = flashEnabled ? '⚡ ON' : '⚡ OFF';
-      flashBtn.classList.toggle('flash-on', flashEnabled);
-    }
-
-    async function toggleFlash() {
-      flashEnabled = !flashEnabled;
-      updateFlashButtonUI();
-
-      if (facingMode === 'environment') {
-        const applied = await applyTorchState(flashEnabled);
-        if (applied) {
-          updateStatus(flashEnabled ? 'Night Flash (Torch) ON' : 'Night Flash (Torch) OFF');
-        } else {
-          updateStatus(flashEnabled ? 'Flash ON (Screen Flash Mode)' : 'Flash OFF');
-        }
-      } else {
-        updateStatus(flashEnabled ? 'Front Night Flash (Screen Glow) ON' : 'Front Flash OFF');
-      }
-    }
-
     async function refreshCameraDevices() {
       try {
         const devices = await navigator.mediaDevices.enumerateDevices();
@@ -1252,6 +1231,12 @@
         a.href = url;
         a.download = filename;
         document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        updateStatus('Photo saved with GPS stamp!');
+      }, 'image/jpeg', 0.94);
+    }
+
     async function handlePhotoCapture() {
       if (!liveVideo.videoWidth) {
         permissionOverlay.classList.add('show');
@@ -1487,3 +1472,4 @@
   </script>
 </body>
 </html>
+```
