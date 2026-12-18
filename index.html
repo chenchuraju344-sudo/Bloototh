@@ -1,1638 +1,869 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>RaRa Chusukundham — Tactical AR Shooter</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <!-- TensorFlow.js & COCO-SSD loaded asynchronously so they never block startup -->
-  <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+  <title>RaRa Chusukundham - AR Tactical Shooter</title>
+  <!-- TensorFlow.js & COCO-SSD for Real-Time Human Detection -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js" defer></script>
   <style>
     :root {
-      --amber: #f59e0b;
-      --danger: #ef4444;
+      --accent: #ff3b30;
+      --accent-glow: rgba(255, 59, 48, 0.55);
+      --cyan: #00f0ff;
+      --bg-dark: #07090e;
+      --glass: rgba(12, 16, 24, 0.72);
+      --border: rgba(255, 255, 255, 0.14);
     }
 
     * {
       box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
       user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
     }
 
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
       overflow: hidden;
-      background-color: #05080f;
-      color: #f8fafc;
-      font-family: 'Inter', sans-serif;
-      touch-action: manipulation;
+      background: var(--bg-dark);
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
-    .font-tactical { font-family: 'Chakra Petch', sans-serif; }
-
-    /* Guaranteed clickability for interactive UI */
-    button, input {
-      pointer-events: auto;
-      touch-action: manipulation;
-    }
-
-    /* Screen visibility uses display: none so inactive screens never block clicks */
+    /* Screens */
     .screen {
       position: fixed;
       inset: 0;
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
       display: none;
-      overflow: hidden;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
     }
     .screen.active {
       display: flex;
     }
 
-    .glass-panel {
-      background: linear-gradient(145deg, rgba(15, 23, 42, 0.86), rgba(2, 6, 23, 0.92));
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(148, 163, 184, 0.24);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    /* SPLASH SCREEN */
+    #splash-screen {
+      background: radial-gradient(circle at center, #141a29 0%, #05070b 75%);
+      z-index: 50;
     }
-
-    .amber-btn {
-      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-      box-shadow: 0 0 24px rgba(245, 158, 11, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-      transition: transform 0.1s ease, filter 0.15s ease;
+    .radar-ring {
+      position: relative;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      border: 2px solid rgba(0, 240, 255, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 40px rgba(0, 240, 255, 0.12), inset 0 0 30px rgba(0, 240, 255, 0.08);
+      margin-bottom: 36px;
+      overflow: hidden;
     }
-    .amber-btn:hover { filter: brightness(1.08); }
-    .amber-btn:active { transform: scale(0.95); }
-
-    .tactical-btn {
-      background: rgba(15, 23, 42, 0.8);
-      border: 1px solid rgba(245, 158, 11, 0.38);
-      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    .radar-ring::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, transparent 0deg, rgba(0, 240, 255, 0.35) 55deg, transparent 60deg);
+      animation: spinRadar 2.4s linear infinite;
     }
-    .tactical-btn:hover {
-      background: rgba(30, 41, 59, 0.92);
-      border-color: rgba(245, 158, 11, 0.9);
+    .radar-ring::after {
+      content: "";
+      position: absolute;
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 59, 48, 0.45);
     }
-    .tactical-btn:active { transform: scale(0.96); }
-
-    .tactical-grid {
-      background-image:
-        linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
-      background-size: 38px 38px;
-    }
-
-    @keyframes radarSweep {
+    @keyframes spinRadar {
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
-    .radar-sweep { animation: radarSweep 4s linear infinite; }
-
-    @keyframes pulseRing {
-      0% { transform: scale(0.8); opacity: 0.7; }
-      100% { transform: scale(1.65); opacity: 0; }
+    .splash-badge {
+      position: relative;
+      z-index: 2;
+      text-align: center;
     }
-    .pulse-ring { animation: pulseRing 2.6s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
-
-    @keyframes floatSlow {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-7px); }
+    .splash-badge h1 {
+      font-size: 1.55rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-shadow: 0 0 18px var(--accent-glow);
     }
-    .float-slow { animation: floatSlow 3.6s ease-in-out infinite; }
-
-    @keyframes scanline {
-      0% { transform: translateY(-100%); }
-      100% { transform: translateY(100vh); }
+    .splash-badge span {
+      font-size: 0.72rem;
+      letter-spacing: 3px;
+      color: var(--cyan);
+      display: block;
+      margin-top: 6px;
     }
-    .scanline { animation: scanline 6s linear infinite; }
-
-    @keyframes hitFlash {
-      0% { transform: translate(-50%, -50%) scale(1.5); opacity: 1; }
-      100% { transform: translate(-50%, -50%) scale(0.85); opacity: 0; }
+    .btn-primary {
+      background: linear-gradient(135deg, #ff3b30, #b81414);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 15px 46px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: 2.5px;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 8px 28px var(--accent-glow);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      pointer-events: auto;
+      z-index: 60;
     }
-    .hitmarker-active { animation: hitFlash 0.22s ease-out forwards; }
-
-    @keyframes recoilKick {
-      0% { transform: translate(0, 0) rotate(0deg); }
-      25% { transform: translate(10px, 16px) rotate(4deg); }
-      100% { transform: translate(0, 0) rotate(0deg); }
+    .btn-primary:active {
+      transform: scale(0.95);
     }
-    .weapon-recoil { animation: recoilKick 0.13s ease-out; }
 
+    /* MAIN MENU */
+    #menu-screen {
+      background: radial-gradient(circle at top, #182032 0%, #07090e 70%);
+      padding: 24px;
+      gap: 18px;
+      z-index: 40;
+    }
+    .menu-logo {
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .menu-logo svg {
+      width: 190px;
+      height: auto;
+      filter: drop-shadow(0 0 14px rgba(255, 59, 48, 0.45));
+      margin-bottom: 8px;
+    }
+    .menu-logo h2 {
+      font-size: 1.9rem;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      background: linear-gradient(90deg, #ffffff, #ff6b6b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .menu-logo p {
+      font-size: 0.78rem;
+      color: #9ab0c7;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+    .menu-card {
+      width: 100%;
+      max-width: 340px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      border: 1px solid var(--border);
+      padding: 13px 20px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .btn-secondary:active { transform: scale(0.97); }
+    .room-row {
+      display: flex;
+      gap: 8px;
+    }
+    .room-row input {
+      flex: 1;
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: #fff;
+      font-size: 0.9rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      outline: none;
+    }
+
+    /* AR GAME SCREEN */
+    #game-screen {
+      background: #000;
+      z-index: 20;
+    }
+    #camera-feed {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+      background: #05070a;
+    }
+    #vfx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .hud-top {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      z-index: 15;
+      pointer-events: none;
+    }
+    .hud-pill {
+      background: rgba(8, 12, 20, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 0.7rem;
+      line-height: 1.35;
+      pointer-events: auto;
+    }
+    .hud-pill strong { color: var(--cyan); }
+    .hud-actions {
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .icon-btn {
+      background: rgba(8, 12, 20, 0.78);
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* CROSSHAIR */
+    #crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 46px;
+      height: 46px;
+      transform: translate(-50%, -50%);
+      z-index: 12;
+      pointer-events: none;
+      opacity: 0.85;
+    }
+    #crosshair::before, #crosshair::after {
+      content: "";
+      position: absolute;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+    #crosshair::before { top: 22px; left: 0; right: 0; height: 2px; }
+    #crosshair::after { left: 22px; top: 0; bottom: 0; width: 2px; }
+
+    /* FIRE BUTTON */
+    #fire-btn {
+      position: fixed;
+      right: 18px;
+      bottom: 98px;
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ff453a, #a80e0e);
+      border: 3px solid rgba(255, 255, 255, 0.75);
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      box-shadow: 0 0 24px var(--accent-glow);
+      z-index: 25;
+      cursor: pointer;
+    }
+    #fire-btn:active { transform: scale(0.9); }
+
+    /* WEAPON BAR */
+    .weapon-bar {
+      position: fixed;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      z-index: 25;
+    }
+    .wpn-btn {
+      background: rgba(10, 14, 22, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 8px 4px;
+      color: #cbd5e1;
+      text-align: center;
+      font-size: 0.65rem;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+    .wpn-btn.active {
+      border-color: var(--accent);
+      background: rgba(255, 59, 48, 0.28);
+      color: #fff;
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+    .wpn-ammo {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--cyan);
+      margin-top: 2px;
+    }
+
+    /* STATUS BANNER */
+    #permission-overlay {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 88%;
+      max-width: 340px;
+      background: rgba(10, 14, 22, 0.92);
+      border: 1px solid var(--accent);
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+      z-index: 30;
+      display: none;
+    }
+    #permission-overlay h3 { font-size: 1rem; margin-bottom: 8px; }
+    #permission-overlay p { font-size: 0.78rem; color: #b8c4d4; margin-bottom: 14px; line-height: 1.4; }
+    .shake {
+      animation: screenShake 0.18s linear;
+    }
     @keyframes screenShake {
-      0%, 100% { transform: translate(0, 0); }
-      15% { transform: translate(-9px, 7px); }
-      30% { transform: translate(10px, -6px); }
-      45% { transform: translate(-7px, -8px); }
-      60% { transform: translate(8px, 6px); }
-      75% { transform: translate(-4px, 3px); }
+      0% { transform: translate(0, 0); }
+      25% { transform: translate(-6px, 5px); }
+      50% { transform: translate(6px, -4px); }
+      75% { transform: translate(-4px, -5px); }
+      100% { transform: translate(0, 0); }
     }
-    .shake-active { animation: screenShake 0.35s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
-
-    @keyframes blastFlash {
-      0% { opacity: 0.72; }
-      100% { opacity: 0; }
-    }
-    .blast-flash-active { animation: blastFlash 0.42s ease-out forwards; }
-
-    .weapon-slot {
-      transition: all 0.12s ease;
-    }
-    .weapon-slot.active {
-      background: linear-gradient(180deg, rgba(245, 158, 11, 0.32) 0%, rgba(15, 23, 42, 0.95) 100%);
-      border-color: #f59e0b;
-      box-shadow: 0 0 18px rgba(245, 158, 11, 0.4);
-      transform: translateY(-3px);
-    }
-
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body>
 
-  <!-- Toast Notifications (Zero alert/confirm usage) -->
-  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[120] flex flex-col gap-2 pointer-events-none w-[90%] max-w-sm"></div>
-
-  <!-- =========================================================
-       SCREEN 1: SPLASH SCREEN
-  ========================================================== -->
-  <section id="screen-splash" class="screen active z-50 flex-col items-center justify-center bg-[#04070d] tactical-grid">
-    <!-- Decorative Radar (pointer-events-none so it NEVER blocks START) -->
-    <div class="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden">
-      <div class="relative w-[320px] h-[320px] sm:w-[500px] sm:h-[500px] rounded-full border border-amber-500/20">
-        <div class="absolute inset-8 rounded-full border border-amber-500/15"></div>
-        <div class="absolute inset-20 rounded-full border border-slate-500/15"></div>
-        <div class="absolute inset-0 rounded-full radar-sweep" style="background: conic-gradient(from 0deg, rgba(245,158,11,0.24) 0deg, rgba(245,158,11,0) 65deg, transparent 360deg);"></div>
-        <div class="absolute inset-0 rounded-full border border-amber-400/40 pulse-ring"></div>
+  <!-- 1. SPLASH SCREEN -->
+  <section id="splash-screen" class="screen active">
+    <div class="radar-ring">
+      <div class="splash-badge">
+        <h1>RaRa Chusukundham</h1>
+        <span>AR TACTICAL COMBAT</span>
       </div>
     </div>
-    <div class="pointer-events-none fixed inset-x-0 h-20 bg-gradient-to-b from-transparent via-amber-500/10 to-transparent scanline"></div>
-    <canvas id="splash-particles" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
-
-    <!-- Prominent Interactive Content -->
-    <div class="relative z-20 flex flex-col items-center text-center px-6">
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/35 text-amber-400 text-[11px] font-tactical tracking-[0.25em] uppercase mb-5">
-        <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-        Next-Gen AR Tactical Combat
-      </div>
-
-      <h1 class="font-tactical font-bold italic text-5xl sm:text-7xl tracking-wider text-white drop-shadow-[0_0_28px_rgba(245,158,11,0.45)] leading-none">
-        RARA<br class="sm:hidden" /> <span class="text-amber-400">CHUSUKUNDHAM</span>
-      </h1>
-      <p class="mt-3 text-slate-400 text-xs sm:text-sm tracking-[0.2em] uppercase font-medium">
-        Live Rear Camera AR • Squad Rooms • Unlimited Arsenal
-      </p>
-
-      <button id="btn-splash-start" type="button" class="mt-10 amber-btn font-tactical font-bold text-slate-950 text-xl sm:text-2xl tracking-[0.22em] px-14 py-4 rounded-xl cursor-pointer flex items-center gap-3 relative z-30">
-        <span>START</span>
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-        </svg>
-      </button>
-
-      <div class="mt-8 flex items-center gap-4 text-[11px] text-slate-500 font-tactical tracking-widest uppercase">
-        <span>Audio FX Ready</span>
-        <span class="w-1 h-1 rounded-full bg-slate-600"></span>
-        <span>AI Vision Ready</span>
-        <span class="w-1 h-1 rounded-full bg-slate-600"></span>
-        <span>WebAR</span>
-      </div>
-    </div>
+    <button id="btn-start" class="btn-primary">START</button>
   </section>
 
-  <!-- =========================================================
-       SCREEN 2: MAIN MENU
-  ========================================================== -->
-  <section id="screen-menu" class="screen z-40 flex-col justify-between bg-[#05080f] tactical-grid overflow-y-auto">
-    <header class="w-full px-5 sm:px-8 pt-5 pb-3 flex items-center justify-between relative z-10">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center">
-          <svg class="w-6 h-6 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="9"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="2" fill="currentColor"/>
-          </svg>
-        </div>
-        <div>
-          <div class="font-tactical font-bold text-lg tracking-wider text-white leading-tight">RARA <span class="text-amber-400">CHUSUKUNDHAM</span></div>
-          <div class="text-[10px] text-slate-400 tracking-[0.2em] uppercase">Tactical AR Command</div>
-        </div>
-      </div>
-
-      <button id="btn-menu-sound" type="button" class="tactical-btn px-3.5 py-2 rounded-lg text-xs font-tactical tracking-widest flex items-center gap-2 text-amber-300 cursor-pointer">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
-        </svg>
-        <span id="menu-sound-label">SFX ON</span>
-      </button>
-    </header>
-
-    <main class="flex-1 flex flex-col items-center justify-center px-5 py-4 max-w-4xl mx-auto w-full relative z-10">
-      <div class="w-full max-w-lg glass-panel rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center relative overflow-hidden">
-        <div class="pointer-events-none absolute top-0 left-0 w-10 h-10 border-t-2 border-l-2 border-amber-400/70 rounded-tl-3xl"></div>
-        <div class="pointer-events-none absolute bottom-0 right-0 w-10 h-10 border-b-2 border-r-2 border-amber-400/70 rounded-br-3xl"></div>
-
-        <!-- Crisp Custom SVG M4A1 Tactical Rifle Emblem -->
-        <div class="relative w-full max-w-[300px] h-36 sm:h-40 flex items-center justify-center float-slow pointer-events-none">
-          <div class="absolute inset-0 bg-amber-500/10 blur-3xl rounded-full"></div>
-          <svg viewBox="0 0 360 150" class="w-full h-full drop-shadow-[0_12px_20px_rgba(0,0,0,0.9)]" fill="none">
-            <circle cx="180" cy="75" r="56" stroke="#f59e0b" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="6 4"/>
-            <circle cx="180" cy="75" r="42" stroke="#f59e0b" stroke-opacity="0.35" stroke-width="1"/>
-            <g transform="translate(15, 22)">
-              <path d="M12 42 L48 42 L48 64 L22 72 L12 72 L12 42 Z" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
-              <rect x="48" y="47" width="24" height="12" fill="#334155"/>
-              <path d="M72 38 L188 38 L194 46 L194 64 L136 64 L126 88 L108 88 L112 64 L72 64 Z" fill="#0f172a" stroke="#f59e0b" stroke-width="1.4"/>
-              <rect x="86" y="25" width="76" height="12" rx="2" fill="#1e293b" stroke="#94a3b8" stroke-width="1"/>
-              <rect x="98" y="18" width="46" height="8" rx="2" fill="#f59e0b"/>
-              <line x1="100" y1="22" x2="142" y2="22" stroke="#0f172a" stroke-width="1.5"/>
-              <rect x="194" y="40" width="72" height="22" rx="2" fill="#1e293b" stroke="#64748b" stroke-width="1.4"/>
-              <line x1="205" y1="45" x2="255" y2="45" stroke="#f59e0b" stroke-width="1.5" stroke-opacity="0.7"/>
-              <line x1="205" y1="51" x2="255" y2="51" stroke="#475569" stroke-width="2"/>
-              <line x1="205" y1="57" x2="255" y2="57" stroke="#475569" stroke-width="2"/>
-              <path d="M148 64 L166 64 L176 98 L156 100 L148 64 Z" fill="#334155" stroke="#94a3b8" stroke-width="1.2"/>
-              <rect x="266" y="46" width="32" height="9" fill="#475569"/>
-              <rect x="298" y="43" width="28" height="15" rx="2" fill="#0f172a" stroke="#f59e0b" stroke-width="1.5"/>
-              <path d="M326 50 L338 42 L334 50 L342 50 L334 52 L338 59 Z" fill="#f59e0b"/>
-            </g>
-          </svg>
-        </div>
-
-        <h2 class="font-tactical font-bold italic text-3xl sm:text-5xl tracking-wider text-white">
-          RaRa <span class="text-amber-400">Chusukundham</span>
-        </h2>
-        <p class="mt-2 text-slate-400 text-xs sm:text-sm max-w-sm">
-          Point your rear camera at friends, lock the AR scope, and unleash rifles, flamethrowers & frag grenades with realistic VFX.
-        </p>
-
-        <div class="mt-7 w-full flex flex-col gap-3">
-          <button id="btn-solo-arena" type="button" class="amber-btn w-full py-4 rounded-xl font-tactical font-bold text-slate-950 text-lg tracking-[0.15em] flex items-center justify-center gap-3 cursor-pointer">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
-            </svg>
-            SOLO AR ARENA
-          </button>
-
-          <button id="btn-open-room" type="button" class="tactical-btn w-full py-4 rounded-xl font-tactical font-bold text-amber-300 text-lg tracking-[0.15em] flex items-center justify-center gap-3 cursor-pointer">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
-            </svg>
-            FRIENDS ROOM
-          </button>
-        </div>
-
-        <div class="mt-6 pt-5 border-t border-slate-700/60 w-full flex flex-wrap items-center justify-center gap-2 text-[10px] font-tactical tracking-widest uppercase text-slate-300">
-          <span class="px-2.5 py-1 rounded bg-slate-800/80 border border-slate-600/50">M4A1</span>
-          <span class="px-2.5 py-1 rounded bg-slate-800/80 border border-slate-600/50">AWM Sniper</span>
-          <span class="px-2.5 py-1 rounded bg-slate-800/80 border border-slate-600/50">M1887</span>
-          <span class="px-2.5 py-1 rounded bg-orange-950/60 border border-orange-500/40 text-orange-300">Inferno</span>
-          <span class="px-2.5 py-1 rounded bg-red-950/60 border border-red-500/40 text-red-300">Frag ∞</span>
-        </div>
-      </div>
-    </main>
-
-    <footer class="w-full py-3 px-6 text-center text-[11px] text-slate-500 font-tactical tracking-widest uppercase">
-      Real Rear Camera AR + Practice Target Simulator
-    </footer>
-  </section>
-
-  <!-- =========================================================
-       FRIENDS ROOM LOBBY MODAL
-  ========================================================== -->
-  <div id="modal-room" style="display: none;" class="fixed inset-0 z-[70] bg-black/80 backdrop-blur-md items-center justify-center p-4">
-    <div class="glass-panel rounded-2xl w-full max-w-md p-6 relative border border-amber-500/35">
-      <button id="btn-close-room" type="button" class="absolute top-4 right-4 w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center cursor-pointer">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-      </button>
-
-      <h3 class="font-tactical font-bold text-2xl text-white tracking-wider">FRIENDS <span class="text-amber-400">ROOM LOBBY</span></h3>
-      <p class="text-xs text-slate-400 mt-1">Create or join a room. Open this file in another tab to sync live!</p>
-
-      <div id="room-setup-view" class="mt-5">
-        <div class="mb-4">
-          <label class="block text-[11px] font-tactical tracking-widest text-slate-400 uppercase mb-1.5">Your Callsign</label>
-          <input id="input-player-name" type="text" maxlength="16" placeholder="Commander" value="Commander"
-            class="w-full px-4 py-3 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-amber-400 outline-none text-white font-medium text-sm" />
-        </div>
-
-        <div class="grid grid-cols-2 gap-3 mb-4">
-          <button id="btn-create-room" type="button" class="amber-btn py-3.5 rounded-xl font-tactical font-bold text-slate-950 text-sm tracking-widest cursor-pointer">
-            + CREATE ROOM
-          </button>
-          <button id="btn-toggle-join" type="button" class="tactical-btn py-3.5 rounded-xl font-tactical font-bold text-amber-300 text-sm tracking-widest cursor-pointer">
-            JOIN CODE
-          </button>
-        </div>
-
-        <div id="join-code-box" style="display: none;" class="mt-3 p-3.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
-          <label class="block text-[11px] font-tactical tracking-widest text-slate-400 uppercase mb-1.5">Enter Room Code</label>
-          <div class="flex gap-2">
-            <input id="input-room-code" type="text" maxlength="7" placeholder="RC-4821"
-              class="flex-1 px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-700 focus:border-amber-400 outline-none text-amber-300 font-tactical tracking-widest uppercase text-center text-base" />
-            <button id="btn-join-room" type="button" class="amber-btn px-5 rounded-lg font-tactical font-bold text-slate-950 text-sm tracking-wider cursor-pointer">
-              JOIN
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div id="room-lobby-view" style="display: none;" class="mt-5">
-        <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-900/90 border border-amber-500/40">
-          <div>
-            <div class="text-[10px] font-tactical tracking-widest text-slate-400 uppercase">Room Code</div>
-            <div id="display-room-code" class="font-tactical font-bold text-2xl text-amber-400 tracking-[0.2em]">RC-0000</div>
-          </div>
-          <button id="btn-copy-code" type="button" class="tactical-btn px-3.5 py-2 rounded-lg text-xs font-tactical font-bold tracking-widest text-amber-300 cursor-pointer flex items-center gap-1.5">
-            COPY
-          </button>
-        </div>
-
-        <div class="mt-4">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-[11px] font-tactical tracking-widest text-slate-400 uppercase">Squad (<span id="lobby-player-count">0</span>)</span>
-            <button id="btn-add-bot" type="button" class="text-[11px] font-tactical text-amber-400 hover:underline cursor-pointer">+ Add Target Bot</button>
-          </div>
-          <ul id="lobby-player-list" class="space-y-2 max-h-40 overflow-y-auto no-scrollbar"></ul>
-        </div>
-
-        <div class="mt-5 flex gap-2.5">
-          <button id="btn-leave-room" type="button" class="tactical-btn px-4 py-3.5 rounded-xl font-tactical font-bold text-slate-300 text-sm tracking-wider cursor-pointer">
-            LEAVE
-          </button>
-          <button id="btn-launch-match" type="button" class="amber-btn flex-1 py-3.5 rounded-xl font-tactical font-bold text-slate-950 text-base tracking-[0.15em] cursor-pointer">
-            LAUNCH MATCH
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- =========================================================
-       SCREEN 3: LIVE AR COMBAT ARENA
-  ========================================================== -->
-  <section id="screen-arena" class="screen z-30 bg-black">
-    <!-- Real Rear Camera Video -->
-    <video id="ar-video" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover z-0"></video>
-
-    <!-- Practice Mode Animated Backdrop -->
-    <canvas id="fallback-bg-canvas" style="display: none;" class="absolute inset-0 w-full h-full z-0 pointer-events-none"></canvas>
-
-    <!-- Vignette -->
-    <div class="pointer-events-none absolute inset-0 z-10" style="background: radial-gradient(circle at center, transparent 42%, rgba(2,6,23,0.72) 100%);"></div>
-
-    <!-- Blast Flash -->
-    <div id="blast-flash" class="pointer-events-none absolute inset-0 z-20 bg-orange-400/80 opacity-0"></div>
-
-    <!-- Interactive VFX & Target Canvas -->
-    <canvas id="arena-canvas" class="absolute inset-0 w-full h-full z-20 cursor-crosshair"></canvas>
-
-    <!-- Crosshair & Hitmarker -->
-    <div class="pointer-events-none fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30 flex items-center justify-center">
-      <div class="w-14 h-14 rounded-full border border-amber-400/75 flex items-center justify-center relative">
-        <div class="w-1.5 h-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b]"></div>
-        <div class="absolute -top-2 w-0.5 h-3 bg-amber-400"></div>
-        <div class="absolute -bottom-2 w-0.5 h-3 bg-amber-400"></div>
-        <div class="absolute -left-2 h-0.5 w-3 bg-amber-400"></div>
-        <div class="absolute -right-2 h-0.5 w-3 bg-amber-400"></div>
-      </div>
-      <svg id="hitmarker-x" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-12 opacity-0" viewBox="0 0 40 40">
-        <path d="M8 8 L16 16 M32 8 L24 16 M8 32 L16 24 M32 32 L24 24" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/>
+  <!-- 2. MAIN MENU -->
+  <section id="menu-screen" class="screen">
+    <div class="menu-logo">
+      <svg viewBox="0 0 260 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M18 36H170L188 28H232V38H205L195 45H130L120 62H98L106 45H78L70 68H48L56 45H28L18 36Z" fill="#e2e8f0" stroke="#ff3b30" stroke-width="2.5"/>
+        <rect x="85" y="20" width="52" height="10" rx="2" fill="#ff3b30"/>
+        <circle cx="242" cy="33" r="6" fill="#00f0ff"/>
       </svg>
+      <h2>RaRa Chusukundham</h2>
+      <p>Live Rear Camera • GPS Radar • Unlimited Ammo</p>
     </div>
 
-    <!-- First-Person Weapon SVG -->
-    <div id="fp-weapon" class="pointer-events-none fixed right-2 sm:right-8 bottom-[92px] sm:bottom-[104px] z-20 w-44 sm:w-64 h-32 sm:h-40 flex items-end justify-end">
-      <svg id="fp-weapon-svg" viewBox="0 0 260 150" class="w-full h-full drop-shadow-[0_12px_24px_rgba(0,0,0,0.95)]"></svg>
+    <div class="menu-card">
+      <button id="btn-solo" class="btn-primary" style="width:100%; padding:14px;">START SOLO AR</button>
+      <div class="room-row">
+        <input id="room-code-input" type="text" maxlength="8" placeholder="ROOM CODE" />
+        <button id="btn-join-room" class="btn-secondary">JOIN</button>
+      </div>
+      <button id="btn-create-room" class="btn-secondary">CREATE FRIENDS ROOM</button>
+      <div id="room-status" style="font-size:0.76rem; color:#00f0ff; text-align:center;"></div>
     </div>
+  </section>
 
-    <!-- Top Tactical HUD -->
-    <header class="fixed top-0 inset-x-0 z-40 p-3 sm:p-4 flex items-start justify-between pointer-events-none">
-      <div class="flex flex-col gap-1.5 pointer-events-auto">
-        <div class="glass-panel rounded-xl px-3 py-1.5 flex items-center gap-3">
-          <div class="flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span id="hud-room-code" class="font-tactical font-bold text-xs sm:text-sm text-amber-400 tracking-wider">LIVE AR</span>
-          </div>
-          <span class="w-px h-3.5 bg-slate-600"></span>
-          <div class="text-[11px] font-tactical text-slate-200">TARGETS: <span id="hud-alive-count" class="text-white font-bold">0</span></div>
-          <span class="w-px h-3.5 bg-slate-600"></span>
-          <div class="text-[11px] font-tactical text-red-400">KILLS: <span id="hud-kills" class="font-bold">0</span></div>
-          <div class="hidden sm:block text-[11px] font-tactical text-amber-300">HITS: <span id="hud-total-hits" class="font-bold">0</span></div>
-        </div>
-        <div id="hud-cam-status" class="text-[10px] font-tactical tracking-[0.18em] uppercase text-slate-300 px-2">CAM: READY</div>
-        <div id="hud-ai-status" class="text-[10px] font-tactical tracking-[0.16em] uppercase text-amber-400 px-2">AI TRACKER: IDLE</div>
+  <!-- 3. LIVE AR GAME SCREEN -->
+  <section id="game-screen" class="screen">
+    <video id="camera-feed" autoplay playsinline muted></video>
+    <canvas id="vfx-canvas"></canvas>
+    <div id="crosshair"></div>
+
+    <div class="hud-top">
+      <div class="hud-pill" id="gps-hud">
+        <div><strong>GPS:</strong> Waiting...</div>
+        <div><strong>MOVE:</strong> Stationary | 0.0 km/h</div>
+        <div><strong>ROOM:</strong> <span id="hud-room">SOLO</span> | <strong>AI:</strong> <span id="hud-ai">Loading</span></div>
       </div>
-
-      <div class="flex items-center gap-2 pointer-events-auto">
-        <button id="btn-switch-cam" type="button" class="tactical-btn p-2.5 rounded-xl text-amber-300 cursor-pointer" title="Switch Camera">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-          </svg>
-        </button>
-        <button id="btn-arena-sound" type="button" class="tactical-btn p-2.5 rounded-xl text-amber-300 cursor-pointer" title="Toggle Audio">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07"/>
-          </svg>
-        </button>
-        <button id="btn-exit-arena" type="button" class="tactical-btn px-3 py-2.5 rounded-xl font-tactical font-bold text-xs text-red-400 border-red-500/40 cursor-pointer">
-          EXIT
-        </button>
-      </div>
-    </header>
-
-    <!-- Bottom Weapon Arsenal Bar (5 Unlimited Weapons + Touch FIRE button) -->
-    <div class="fixed bottom-0 inset-x-0 z-40 p-2.5 sm:p-4 flex items-end justify-between gap-2 pointer-events-none">
-      <div class="glass-panel rounded-2xl p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto max-w-[74vw] sm:max-w-none">
-        <button type="button" data-weapon="0" class="weapon-slot active flex flex-col items-center justify-center px-3 py-2 rounded-xl border border-slate-700/80 min-w-[60px] cursor-pointer">
-          <span class="font-tactical font-bold text-[11px] text-white">M4A1</span>
-          <span class="text-[9px] text-amber-400 font-tactical">∞ RIFLE</span>
-        </button>
-        <button type="button" data-weapon="1" class="weapon-slot flex flex-col items-center justify-center px-3 py-2 rounded-xl border border-slate-700/80 min-w-[60px] cursor-pointer">
-          <span class="font-tactical font-bold text-[11px] text-white">AWM</span>
-          <span class="text-[9px] text-sky-400 font-tactical">∞ SNIPER</span>
-        </button>
-        <button type="button" data-weapon="2" class="weapon-slot flex flex-col items-center justify-center px-3 py-2 rounded-xl border border-slate-700/80 min-w-[60px] cursor-pointer">
-          <span class="font-tactical font-bold text-[11px] text-white">M1887</span>
-          <span class="text-[9px] text-yellow-400 font-tactical">∞ SHOT</span>
-        </button>
-        <button type="button" data-weapon="3" class="weapon-slot flex flex-col items-center justify-center px-3 py-2 rounded-xl border border-slate-700/80 min-w-[60px] cursor-pointer">
-          <span class="font-tactical font-bold text-[11px] text-orange-300">INFERNO</span>
-          <span class="text-[9px] text-orange-400 font-tactical">∞ FIRE</span>
-        </button>
-        <button type="button" data-weapon="4" class="weapon-slot flex flex-col items-center justify-center px-3 py-2 rounded-xl border border-slate-700/80 min-w-[60px] cursor-pointer">
-          <span class="font-tactical font-bold text-[11px] text-red-300">FRAG</span>
-          <span class="text-[9px] text-red-400 font-tactical">∞ BOMB</span>
-        </button>
-      </div>
-
-      <button id="btn-fire-touch" type="button" class="pointer-events-auto w-20 h-20 sm:w-24 sm:h-24 rounded-full amber-btn border-4 border-amber-200/60 flex items-center justify-center font-tactical font-bold text-slate-950 text-sm sm:text-base tracking-widest shadow-[0_0_30px_rgba(245,158,11,0.6)] cursor-pointer shrink-0">
-        FIRE
-      </button>
-    </div>
-
-    <!-- Camera Blocked / Permission Overlay -->
-    <div id="camera-error-overlay" style="display: none;" class="fixed inset-0 z-[60] bg-slate-950/92 backdrop-blur-md items-center justify-center p-5">
-      <div class="glass-panel rounded-3xl p-6 max-w-sm w-full text-center border border-red-500/40">
-        <div class="w-14 h-14 mx-auto rounded-2xl bg-red-500/15 border border-red-500/40 flex items-center justify-center text-red-400 mb-4">
-          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
-            <line x1="3" y1="3" x2="21" y2="21" stroke="currentColor" stroke-width="2.2"/>
-          </svg>
-        </div>
-        <h3 class="font-tactical font-bold text-xl text-white tracking-wider">CAMERA ACCESS NEEDED</h3>
-        <p id="camera-error-reason" class="mt-2 text-xs text-slate-300 leading-relaxed">
-          Allow camera permission or open over HTTPS on your phone for live rear camera AR combat.
-        </p>
-        <div class="mt-5 flex flex-col gap-2.5">
-          <button id="btn-retry-camera" type="button" class="amber-btn w-full py-3.5 rounded-xl font-tactical font-bold text-slate-950 text-sm tracking-[0.15em] cursor-pointer">
-            RETRY REAL CAMERA
-          </button>
-          <button id="btn-manual-demo" type="button" class="tactical-btn w-full py-3 rounded-xl font-tactical font-bold text-amber-300 text-xs tracking-widest cursor-pointer">
-            PRACTICE TARGET MODE
-          </button>
-        </div>
+      <div class="hud-actions">
+        <button id="btn-spawn-bot" class="icon-btn">+ BOT</button>
+        <button id="btn-exit" class="icon-btn">EXIT</button>
       </div>
     </div>
 
-    <!-- Victory Overlay (Practice Mode) -->
-    <div id="modal-victory" style="display: none;" class="fixed inset-0 z-[65] bg-slate-950/85 backdrop-blur-md items-center justify-center p-5">
-      <div class="glass-panel rounded-3xl p-6 max-w-sm w-full text-center border border-amber-500/40">
-        <h3 class="font-tactical font-bold text-3xl text-amber-400 tracking-wider">SQUAD ELIMINATED</h3>
-        <div class="mt-4 grid grid-cols-2 gap-3">
-          <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-700">
-            <div class="text-[10px] font-tactical text-slate-400">KILLS</div>
-            <div id="vic-kills" class="font-tactical font-bold text-2xl text-red-400">0</div>
-          </div>
-          <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-700">
-            <div class="text-[10px] font-tactical text-slate-400">HITS</div>
-            <div id="vic-hits" class="font-tactical font-bold text-2xl text-amber-400">0</div>
-          </div>
-        </div>
-        <div class="mt-6 flex flex-col gap-2.5">
-          <button id="btn-respawn" type="button" class="amber-btn w-full py-3.5 rounded-xl font-tactical font-bold text-slate-950 text-sm tracking-[0.15em] cursor-pointer">
-            RESPAWN & PLAY AGAIN
-          </button>
-          <button id="btn-vic-menu" type="button" class="tactical-btn w-full py-3 rounded-xl font-tactical font-bold text-slate-300 text-xs tracking-widest cursor-pointer">
-            BACK TO MENU
-          </button>
-        </div>
+    <div id="permission-overlay">
+      <h3>Camera & GPS Access</h3>
+      <p id="perm-msg">Real rear camera & live GPS tracking allow cheyyadaniki Retry click cheyyandi. (HTTPS / GitHub Pages lo best ga work avthundhi).</p>
+      <div style="display:flex; gap:8px; justify-content:center;">
+        <button id="btn-retry-perms" class="btn-primary" style="padding:10px 18px; font-size:0.8rem;">RETRY</button>
+        <button id="btn-close-perm" class="btn-secondary" style="padding:10px 14px; font-size:0.8rem;">PLAY BOT</button>
       </div>
+    </div>
+
+    <button id="fire-btn">FIRE</button>
+
+    <div class="weapon-bar">
+      <button class="wpn-btn active" data-wpn="m4a1">M4A1<span class="wpn-ammo">∞</span></button>
+      <button class="wpn-btn" data-wpn="awm">AWM<span class="wpn-ammo">∞</span></button>
+      <button class="wpn-btn" data-wpn="m1887">M1887<span class="wpn-ammo">∞</span></button>
+      <button class="wpn-btn" data-wpn="fire">FIRE<span class="wpn-ammo">∞</span></button>
+      <button class="wpn-btn" data-wpn="frag">BOMB<span class="wpn-ammo">∞</span></button>
     </div>
   </section>
 
   <script>
-    /* =========================================================================
-       1. SAFE PROCEDURAL WEB AUDIO ENGINE (Zero external files, 100% try/catch)
-    ========================================================================== */
-    class TacticalAudio {
-      constructor() {
-        this.ctx = null;
-        this.muted = false;
-        this.flameNode = null;
-      }
+    document.addEventListener("DOMContentLoaded", () => {
+      const splashScreen = document.getElementById("splash-screen");
+      const menuScreen = document.getElementById("menu-screen");
+      const gameScreen = document.getElementById("game-screen");
+      const video = document.getElementById("camera-feed");
+      const canvas = document.getElementById("vfx-canvas");
+      const ctx = canvas.getContext("2d");
+      const gpsHud = document.getElementById("gps-hud");
+      const hudRoom = document.getElementById("hud-room");
+      const hudAi = document.getElementById("hud-ai");
+      const permOverlay = document.getElementById("permission-overlay");
+      const permMsg = document.getElementById("perm-msg");
+      const roomStatus = document.getElementById("room-status");
+      const roomInput = document.getElementById("room-code-input");
 
-      init() {
-        if (this.muted) return null;
-        try {
-          if (!this.ctx) {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            if (!AC) return null;
-            this.ctx = new AC();
-          }
-          if (this.ctx.state === 'suspended') {
-            this.ctx.resume().catch(() => {});
-          }
-          return this.ctx;
-        } catch (e) {
-          return null;
-        }
-      }
+      let currentWeapon = "m4a1";
+      let audioCtx = null;
+      let stream = null;
+      let gpsWatchId = null;
+      let model = null;
+      let detectTimer = null;
+      let animId = null;
+      let channel = null;
+      let currentRoom = "SOLO";
 
-      toggle() {
-        this.muted = !this.muted;
-        if (this.muted) this.stopFlame();
-        return !this.muted;
-      }
-
-      playNoiseBurst(duration, freq, q, gainLevel) {
-        try {
-          const ctx = this.init();
-          if (!ctx) return;
-          const size = Math.floor(ctx.sampleRate * duration);
-          const buffer = ctx.createBuffer(1, size, ctx.sampleRate);
-          const data = buffer.getChannelData(0);
-          for (let i = 0; i < size; i++) data[i] = Math.random() * 2 - 1;
-
-          const noise = ctx.createBufferSource();
-          noise.buffer = buffer;
-
-          const filter = ctx.createBiquadFilter();
-          filter.type = 'bandpass';
-          filter.frequency.value = freq;
-          filter.Q.value = q;
-
-          const gain = ctx.createGain();
-          gain.gain.setValueAtTime(gainLevel, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-
-          noise.connect(filter);
-          filter.connect(gain);
-          gain.connect(ctx.destination);
-          noise.start();
-          noise.stop(ctx.currentTime + duration);
-        } catch (e) {}
-      }
-
-      playTone(freqStart, freqEnd, duration, type = 'triangle', vol = 0.25) {
-        try {
-          const ctx = this.init();
-          if (!ctx) return;
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = type;
-          osc.frequency.setValueAtTime(freqStart, ctx.currentTime);
-          osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), ctx.currentTime + duration);
-          gain.gain.setValueAtTime(vol, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + duration);
-        } catch (e) {}
-      }
-
-      playClick() { this.playTone(920, 420, 0.05, 'sine', 0.12); }
-      playBeep() { this.playTone(1350, 1050, 0.08, 'square', 0.09); }
-      playHitmarker() { this.playTone(2100, 1400, 0.06, 'sine', 0.18); }
-
-      playRifle() {
-        this.playNoiseBurst(0.1, 1400, 0.8, 0.35);
-        this.playTone(180, 50, 0.09, 'sawtooth', 0.22);
-      }
-      playSniper() {
-        this.playNoiseBurst(0.32, 900, 0.6, 0.55);
-        this.playTone(160, 32, 0.28, 'sawtooth', 0.35);
-      }
-      playShotgun() {
-        this.playNoiseBurst(0.24, 650, 0.5, 0.5);
-        this.playTone(130, 38, 0.2, 'triangle', 0.3);
-      }
-      playExplosion() {
-        this.playNoiseBurst(0.65, 280, 0.45, 0.7);
-        this.playTone(95, 24, 0.55, 'sawtooth', 0.45);
-      }
-
-      startFlame() {
-        try {
-          if (this.flameNode || this.muted) return;
-          const ctx = this.init();
-          if (!ctx) return;
-          const size = ctx.sampleRate * 1;
-          const buffer = ctx.createBuffer(1, size, ctx.sampleRate);
-          const data = buffer.getChannelData(0);
-          for (let i = 0; i < size; i++) data[i] = Math.random() * 2 - 1;
-          const src = ctx.createBufferSource();
-          src.buffer = buffer;
-          src.loop = true;
-
-          const filter = ctx.createBiquadFilter();
-          filter.type = 'lowpass';
-          filter.frequency.value = 520;
-
-          const gain = ctx.createGain();
-          gain.gain.value = 0.24;
-
-          src.connect(filter);
-          filter.connect(gain);
-          gain.connect(ctx.destination);
-          src.start();
-          this.flameNode = src;
-        } catch (e) {}
-      }
-
-      stopFlame() {
-        try {
-          if (this.flameNode) {
-            this.flameNode.stop();
-            this.flameNode.disconnect();
-            this.flameNode = null;
-          }
-        } catch (e) {
-          this.flameNode = null;
-        }
-      }
-    }
-
-    /* =========================================================================
-       2. BOOT EVERYTHING SAFELY INSIDE DOMContentLoaded
-    ========================================================================== */
-    document.addEventListener('DOMContentLoaded', () => {
-      const audio = new TacticalAudio();
-
-      // Safe BroadcastChannel wrapper
-      let roomChannel = null;
-      try {
-        if (typeof BroadcastChannel !== 'undefined') {
-          roomChannel = new BroadcastChannel('rara_chusukundham_room_v3');
-        }
-      } catch (e) {
-        roomChannel = null;
-      }
-
-      const WEAPONS = [
-        { id: 'm4a1', name: 'M4A1', fireRate: 110, damage: 22, spread: 16, auto: true },
-        { id: 'awm', name: 'AWM', fireRate: 760, damage: 75, spread: 2, auto: false },
-        { id: 'm1887', name: 'M1887', fireRate: 460, damage: 16, pellets: 6, spread: 56, auto: false },
-        { id: 'inferno', name: 'INFERNO', fireRate: 65, damage: 6, spread: 68, auto: true },
-        { id: 'frag', name: 'FRAG', fireRate: 900, damage: 85, spread: 0, auto: false }
-      ];
-
-      const state = {
-        playerName: 'Commander',
-        roomCode: null,
-        participants: [],
-        activeWeapon: 0,
-        isFiring: false,
-        lastShotTime: 0,
-        kills: 0,
-        totalHits: 0,
-        usePracticeMode: false,
-        facingMode: 'environment'
+      const WEAPONS = {
+        m4a1: { dmg: 18, color: "#ffdd55", spread: 14 },
+        awm: { dmg: 65, color: "#00f0ff", spread: 4 },
+        m1887: { dmg: 38, color: "#ff8800", spread: 42 },
+        fire: { dmg: 14, color: "#ff4500", spread: 50 },
+        frag: { dmg: 85, color: "#ff2a00", spread: 80 }
       };
 
-      let activeStream = null;
-      let cocoModel = null;
-      let aiDetecting = false;
-      let aiTimer = null;
-      let nextTargetId = 1;
-      let targets = [];
-      let trackedPersons = [];
+      let targets = []; // { id, x, y, w, h, hp, hits, label, isBot, vx }
       let particles = [];
-      let floatTexts = [];
-      let grenades = [];
-      let loopActive = false;
-      let fallbackRunning = false;
-      let aimX = window.innerWidth / 2;
-      let aimY = window.innerHeight / 2;
+      let hitMarkerTimer = 0;
+      let lastPos = null;
 
-      const screenSplash = document.getElementById('screen-splash');
-      const screenMenu = document.getElementById('screen-menu');
-      const screenArena = document.getElementById('screen-arena');
-      const modalRoom = document.getElementById('modal-room');
-      const modalVictory = document.getElementById('modal-victory');
-      const camErrOverlay = document.getElementById('camera-error-overlay');
-      const arenaCanvas = document.getElementById('arena-canvas');
-      const ctx = arenaCanvas.getContext('2d');
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
 
       function showScreen(target) {
-        [screenSplash, screenMenu, screenArena].forEach(s => s.classList.remove('active'));
-        target.classList.add('active');
+        [splashScreen, menuScreen, gameScreen].forEach(s => s.classList.remove("active"));
+        target.classList.add("active");
       }
 
-      function showModal(el, visible) {
-        el.style.display = visible ? 'flex' : 'none';
-      }
-
-      function showToast(msg, type = 'amber') {
+      function initAudio() {
         try {
-          const box = document.getElementById('toast-container');
-          const el = document.createElement('div');
-          const styles = type === 'red'
-            ? 'border-red-500/60 text-red-200 bg-red-950/95'
-            : type === 'emerald'
-              ? 'border-emerald-500/60 text-emerald-200 bg-emerald-950/95'
-              : 'border-amber-500/60 text-amber-100 bg-slate-900/95';
-          el.className = `px-4 py-2.5 rounded-xl border backdrop-blur-md text-xs font-tactical tracking-wider text-center shadow-xl transition-all duration-300 ${styles}`;
-          el.textContent = msg;
-          box.appendChild(el);
-          setTimeout(() => {
-            el.style.opacity = '0';
-            setTimeout(() => el.remove(), 300);
-          }, 2200);
-        } catch (e) {}
-      }
-
-      function renderWeaponSVG(index) {
-        const svg = document.getElementById('fp-weapon-svg');
-        if (!svg) return;
-        if (index === 0) {
-          svg.innerHTML = `<g transform="translate(20,25) rotate(-6)"><rect x="30" y="50" width="160" height="24" rx="4" fill="#1e293b" stroke="#64748b" stroke-width="2"/><rect x="75" y="34" width="60" height="16" rx="3" fill="#0f172a" stroke="#f59e0b" stroke-width="1.5"/><rect x="190" y="55" width="55" height="10" fill="#475569"/><rect x="115" y="74" width="22" height="36" rx="2" transform="rotate(14 115 74)" fill="#334155"/></g>`;
-        } else if (index === 1) {
-          svg.innerHTML = `<g transform="translate(10,30) rotate(-5)"><rect x="20" y="52" width="185" height="20" rx="3" fill="#064e3b" stroke="#10b981" stroke-width="1.5"/><rect x="70" y="28" width="85" height="18" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/><rect x="205" y="56" width="65" height="8" fill="#1e293b"/></g>`;
-        } else if (index === 2) {
-          svg.innerHTML = `<g transform="translate(20,30) rotate(-7)"><rect x="30" y="54" width="130" height="24" rx="4" fill="#451a03" stroke="#f59e0b" stroke-width="1.5"/><rect x="130" y="48" width="110" height="11" fill="#334155"/><rect x="130" y="61" width="105" height="10" fill="#1e293b"/></g>`;
-        } else if (index === 3) {
-          svg.innerHTML = `<g transform="translate(15,28) rotate(-4)"><rect x="20" y="46" width="150" height="32" rx="6" fill="#7c2d12" stroke="#f97316" stroke-width="2"/><rect x="45" y="78" width="75" height="26" rx="8" fill="#ea580c" stroke="#fed7aa" stroke-width="1.5"/><rect x="170" y="54" width="65" height="16" fill="#1e293b" stroke="#fb923c" stroke-width="1.5"/></g>`;
-        } else {
-          svg.innerHTML = `<g transform="translate(130,38)"><ellipse cx="45" cy="58" rx="28" ry="34" fill="#14532d" stroke="#ef4444" stroke-width="2"/><rect x="34" y="14" width="22" height="14" rx="3" fill="#475569"/><circle cx="62" cy="18" r="7" fill="none" stroke="#f59e0b" stroke-width="2.5"/></g>`;
-        }
-      }
-
-      /* ---------------------------------------------------------
-         SPLASH PARTICLES
-      ---------------------------------------------------------- */
-      function initSplashParticles() {
-        try {
-          const canvas = document.getElementById('splash-particles');
-          if (!canvas) return;
-          const pctx = canvas.getContext('2d');
-          let w = canvas.width = window.innerWidth;
-          let h = canvas.height = window.innerHeight;
-          window.addEventListener('resize', () => {
-            w = canvas.width = window.innerWidth;
-            h = canvas.height = window.innerHeight;
-          });
-          const pts = Array.from({ length: 36 }, () => ({
-            x: Math.random() * w,
-            y: Math.random() * h,
-            vx: (Math.random() - 0.5) * 0.4,
-            vy: -Math.random() * 0.55 - 0.15,
-            r: Math.random() * 2 + 0.8,
-            a: Math.random() * 0.55 + 0.2
-          }));
-          function tick() {
-            if (!screenSplash.classList.contains('active')) return;
-            pctx.clearRect(0, 0, w, h);
-            pts.forEach(p => {
-              p.x += p.vx;
-              p.y += p.vy;
-              if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
-              pctx.beginPath();
-              pctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-              pctx.fillStyle = `rgba(245, 158, 11, ${p.a})`;
-              pctx.fill();
-            });
-            requestAnimationFrame(tick);
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) audioCtx = new AudioContextClass();
           }
-          tick();
+          if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
         } catch (e) {}
       }
 
-      /* ---------------------------------------------------------
-         MULTIPLAYER ROOM SYNC
-      ---------------------------------------------------------- */
-      function broadcastRoom() {
+      function playSound(type) {
         try {
-          if (roomChannel && state.roomCode) {
-            roomChannel.postMessage({ type: 'SYNC_LOBBY', roomCode: state.roomCode, participants: state.participants });
+          initAudio();
+          if (!audioCtx) return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          if (type === "m4a1") {
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(190, now);
+            osc.frequency.exponentialRampToValueAtTime(45, now + 0.09);
+            gain.gain.setValueAtTime(0.28, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+            osc.start(now); osc.stop(now + 0.1);
+          } else if (type === "awm") {
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(140, now);
+            osc.frequency.exponentialRampToValueAtTime(28, now + 0.35);
+            gain.gain.setValueAtTime(0.45, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.36);
+            osc.start(now); osc.stop(now + 0.36);
+          } else if (type === "m1887") {
+            osc.type = "square";
+            osc.frequency.setValueAtTime(120, now);
+            osc.frequency.exponentialRampToValueAtTime(30, now + 0.22);
+            gain.gain.setValueAtTime(0.38, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.23);
+            osc.start(now); osc.stop(now + 0.23);
+          } else if (type === "fire") {
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(95, now);
+            osc.frequency.linearRampToValueAtTime(60, now + 0.25);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.26);
+            osc.start(now); osc.stop(now + 0.26);
+          } else if (type === "frag") {
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(110, now);
+            osc.frequency.exponentialRampToValueAtTime(18, now + 0.55);
+            gain.gain.setValueAtTime(0.55, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.56);
+            osc.start(now); osc.stop(now + 0.56);
           }
         } catch (e) {}
       }
 
-      if (roomChannel) {
-        roomChannel.onmessage = (e) => {
-          try {
-            const msg = e.data;
-            if (!msg || !state.roomCode || msg.roomCode !== state.roomCode) return;
-            if (msg.type === 'SYNC_LOBBY') {
-              state.participants = msg.participants;
-              renderLobbyPlayers();
-            } else if (msg.type === 'JOIN_REQUEST') {
-              if (!state.participants.find(p => p.id === msg.player.id)) {
-                state.participants.push(msg.player);
-                renderLobbyPlayers();
-                broadcastRoom();
-                showToast(`${msg.player.name} joined!`, 'emerald');
+      // MULTIPLAYER CHANNEL
+      function setupChannel(room) {
+        try {
+          if (channel) channel.close();
+          if ("BroadcastChannel" in window) {
+            channel = new BroadcastChannel("rara_room_" + room);
+            channel.onmessage = (ev) => {
+              if (ev.data && ev.data.type === "HIT") {
+                spawnBurst(canvas.width / 2, canvas.height / 2, "#ff1111", 10);
               }
-            } else if (msg.type === 'LAUNCH') {
-              startArenaMatch();
-            }
-          } catch (err) {}
-        };
-      }
-
-      function renderLobbyPlayers() {
-        const list = document.getElementById('lobby-player-list');
-        document.getElementById('lobby-player-count').textContent = state.participants.length;
-        list.innerHTML = '';
-        state.participants.forEach(p => {
-          const li = document.createElement('li');
-          li.className = 'flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80';
-          li.innerHTML = `<div class="flex items-center gap-2.5"><span class="w-2.5 h-2.5 rounded-full ${p.isBot ? 'bg-amber-400' : 'bg-emerald-400'}"></span><span class="font-tactical font-bold text-sm text-white">${p.name}</span></div><span class="text-[10px] font-tactical px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-500/30">${p.isBot ? 'TARGET' : 'READY'}</span>`;
-          list.appendChild(li);
-        });
-      }
-
-      /* ---------------------------------------------------------
-         REAL REAR CAMERA + SAFE COCO-SSD PERSON DETECTION
-      ---------------------------------------------------------- */
-      async function loadPersonDetector() {
-        const aiEl = document.getElementById('hud-ai-status');
-        try {
-          if (cocoModel) {
-            aiEl.textContent = 'AI TRACKER: ACTIVE';
-            return cocoModel;
-          }
-          if (typeof cocoSsd === 'undefined') {
-            aiEl.textContent = 'AI TRACKER: OFFLINE';
-            return null;
-          }
-          aiEl.textContent = 'AI TRACKER: LOADING...';
-          cocoModel = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
-          aiEl.textContent = 'AI TRACKER: ACTIVE';
-          showToast('AI Real-Person Scope Ready!', 'emerald');
-          return cocoModel;
-        } catch (e) {
-          aiEl.textContent = 'AI TRACKER: UNAVAILABLE';
-          return null;
-        }
-      }
-
-      function mapVideoBoxToCanvas(bbox, video, cw, ch) {
-        const [bx, by, bw, bh] = bbox;
-        const vw = video.videoWidth || 640;
-        const vh = video.videoHeight || 480;
-        const scale = Math.max(cw / vw, ch / vh);
-        const offsetX = (cw - vw * scale) / 2;
-        const offsetY = (ch - vh * scale) / 2;
-        let x = bx * scale + offsetX;
-        const y = by * scale + offsetY;
-        const w = bw * scale;
-        const h = bh * scale;
-        if (state.facingMode === 'user') x = cw - (x + w);
-        return { x, y, w, h, cx: x + w / 2, cy: y + h / 2 };
-      }
-
-      function updateTrackedPersons(detections, video) {
-        const now = performance.now();
-        const cw = arenaCanvas.width;
-        const ch = arenaCanvas.height;
-        const boxes = detections
-          .filter(d => d.class === 'person' && d.score >= 0.42)
-          .map(d => mapVideoBoxToCanvas(d.bbox, video, cw, ch));
-
-        const used = new Set();
-        boxes.forEach(box => {
-          let best = null;
-          let bestDist = 140;
-          for (const p of trackedPersons) {
-            if (used.has(p.id)) continue;
-            const d = Math.hypot(p.x - box.cx, p.y - box.cy);
-            if (d < bestDist) { bestDist = d; best = p; }
-          }
-          if (best) {
-            used.add(best.id);
-            best.x = best.x * 0.4 + box.cx * 0.6;
-            best.y = best.y * 0.4 + box.cy * 0.6;
-            best.bw = box.w;
-            best.bh = box.h;
-            best.lastSeen = now;
-          } else {
-            const id = nextTargetId++;
-            trackedPersons.push({
-              id, name: `TARGET-${id}`, x: box.cx, y: box.cy, bw: box.w, bh: box.h,
-              scale: 1, hp: 100, maxHp: 100, hits: 0, alive: true, flash: 0,
-              isRealPerson: true, lastSeen: now
-            });
-          }
-        });
-        trackedPersons = trackedPersons.filter(p => now - p.lastSeen < 1200);
-        targets = trackedPersons;
-        updateHUD();
-      }
-
-      async function runDetectionLoop() {
-        if (!loopActive || state.usePracticeMode) {
-          aiDetecting = false;
-          return;
-        }
-        const video = document.getElementById('ar-video');
-        try {
-          if (cocoModel && video.readyState >= 2) {
-            const preds = await cocoModel.detect(video);
-            updateTrackedPersons(preds, video);
-          }
-        } catch (e) {}
-        aiTimer = setTimeout(runDetectionLoop, 95);
-      }
-
-      function stopCamera() {
-        try {
-          if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
-          aiDetecting = false;
-          if (activeStream) {
-            activeStream.getTracks().forEach(t => t.stop());
-            activeStream = null;
+            };
           }
         } catch (e) {}
       }
 
-      async function initCamera() {
-        const video = document.getElementById('ar-video');
-        const fallback = document.getElementById('fallback-bg-canvas');
-        const status = document.getElementById('hud-cam-status');
-        const reason = document.getElementById('camera-error-reason');
-
-        stopCamera();
-
-        if (state.usePracticeMode) {
-          showModal(camErrOverlay, false);
-          video.style.display = 'none';
-          fallback.style.display = 'block';
-          status.textContent = 'MODE: PRACTICE TARGETS';
-          document.getElementById('hud-ai-status').textContent = 'AI TRACKER: DEMO';
-          spawnPracticeTargets();
-          startFallbackBackdrop();
-          return;
-        }
-
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          video.style.display = 'none';
-          showModal(camErrOverlay, true);
-          status.textContent = 'CAM: UNSUPPORTED';
-          reason.textContent = 'Browser does not support live camera here. Tap Practice Target Mode to play immediately.';
-          return;
-        }
-
+      // CAMERA
+      async function startCamera() {
+        permOverlay.style.display = "none";
         try {
-          status.textContent = 'CAM: OPENING...';
-          let stream;
-          try {
-            stream = await navigator.mediaDevices.getUserMedia({
-              video: { facingMode: { ideal: state.facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
-              audio: false
-            });
-          } catch (innerErr) {
-            stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error("Camera API blocked or unsupported in this browser.");
           }
-
-          activeStream = stream;
+          if (stream) stream.getTracks().forEach(t => t.stop());
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: "environment" } },
+            audio: false
+          });
           video.srcObject = stream;
-          video.style.transform = state.facingMode === 'user' ? 'scaleX(-1)' : 'none';
-          video.style.display = 'block';
-          fallback.style.display = 'none';
-          showModal(camErrOverlay, false);
-          status.textContent = `CAM: LIVE (${state.facingMode.toUpperCase()})`;
-
-          trackedPersons = [];
-          targets = [];
-          updateHUD();
-
-          await loadPersonDetector();
-          if (!aiDetecting) {
-            aiDetecting = true;
-            runDetectionLoop();
-          }
+          await video.play();
         } catch (err) {
-          video.style.display = 'none';
-          showModal(camErrOverlay, true);
-          status.textContent = 'CAM: BLOCKED';
-          reason.textContent = `Camera permission blocked (${err.name || 'Error'}). Allow camera over HTTPS, or tap Practice Target Mode to play right now.`;
+          permMsg.textContent = "Real camera open avvaledhu (" + err.message + "). GitHub Pages (HTTPS) lo Chrome/Safari lo open chesi allow cheyyandi.";
+          permOverlay.style.display = "block";
         }
       }
 
-      function startFallbackBackdrop() {
-        if (fallbackRunning) return;
-        fallbackRunning = true;
-        const canvas = document.getElementById('fallback-bg-canvas');
-        const bctx = canvas.getContext('2d');
-        let t = 0;
-        function draw() {
-          if (!state.usePracticeMode || !screenArena.classList.contains('active')) {
-            fallbackRunning = false;
+      // GPS & MOVEMENT TRACKING
+      function startGPS() {
+        try {
+          if (!navigator.geolocation) {
+            gpsHud.innerHTML = "<div><strong>GPS:</strong> Not supported</div>";
             return;
           }
-          const w = canvas.width = window.innerWidth;
-          const h = canvas.height = window.innerHeight;
-          t += 0.014;
-          const g = bctx.createLinearGradient(0, 0, 0, h);
-          g.addColorStop(0, '#07111f');
-          g.addColorStop(0.52, '#0f172a');
-          g.addColorStop(1, '#05080f');
-          bctx.fillStyle = g;
-          bctx.fillRect(0, 0, w, h);
+          if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
+          gpsWatchId = navigator.geolocation.watchPosition(
+            (pos) => {
+              const { latitude, longitude, accuracy, speed, heading } = pos.coords;
+              let kmh = speed !== null ? (speed * 3.6) : 0;
+              if (speed === null && lastPos) {
+                const dist = getDistMeters(lastPos.lat, lastPos.lng, latitude, longitude);
+                const dt = Math.max(1, (pos.timestamp - lastPos.time) / 1000);
+                kmh = (dist / dt) * 3.6;
+              }
+              lastPos = { lat: latitude, lng: longitude, time: pos.timestamp };
 
-          bctx.strokeStyle = 'rgba(245, 158, 11, 0.14)';
-          bctx.lineWidth = 1;
-          const horizon = h * 0.52;
-          for (let i = -8; i <= 8; i++) {
-            bctx.beginPath();
-            bctx.moveTo(w / 2 + i * 26, horizon);
-            bctx.lineTo(w / 2 + i * 180, h);
-            bctx.stroke();
+              let moveState = "Stationary";
+              if (kmh > 1.5 && kmh <= 7) moveState = "Walking";
+              else if (kmh > 7) moveState = "Running";
+
+              const dir = heading !== null ? `${Math.round(heading)}°` : "N/A";
+              gpsHud.innerHTML = `
+                <div><strong>GPS:</strong> ${latitude.toFixed(5)}, ${longitude.toFixed(5)} (±${Math.round(accuracy)}m)</div>
+                <div><strong>MOVE:</strong> ${moveState} | ${kmh.toFixed(1)} km/h | HDG: ${dir}</div>
+                <div><strong>ROOM:</strong> ${currentRoom} | <strong>AI:</strong> ${model ? "ACTIVE" : "LOADING"}</div>
+              `;
+            },
+            () => {
+              gpsHud.innerHTML = `<div><strong>GPS:</strong> Permission Denied</div><div><strong>ROOM:</strong> ${currentRoom}</div>`;
+            },
+            { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 }
+          );
+        } catch (e) {}
+      }
+
+      function getDistMeters(lat1, lon1, lat2, lon2) {
+        const R = 6371e3;
+        const p1 = lat1 * Math.PI / 180;
+        const p2 = lat2 * Math.PI / 180;
+        const dp = (lat2 - lat1) * Math.PI / 180;
+        const dl = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dp/2)**2 + Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      // REAL-TIME HUMAN DETECTION (COCO-SSD)
+      async function loadPersonAI() {
+        try {
+          if (typeof cocoSsd === "undefined") {
+            hudAi.textContent = "OFFLINE";
+            return;
           }
-          for (let j = 0; j < 10; j++) {
-            const y = horizon + Math.pow((j + (t % 1)) / 10, 2) * (h - horizon);
-            bctx.beginPath();
-            bctx.moveTo(0, y);
-            bctx.lineTo(w, y);
-            bctx.stroke();
-          }
-          requestAnimationFrame(draw);
-        }
-        draw();
-      }
+          model = await cocoSsd.load();
+          hudAi.textContent = "ACTIVE";
+          if (detectTimer) clearInterval(detectTimer);
+          detectTimer = setInterval(async () => {
+            if (!model || video.readyState < 2) return;
+            try {
+              const preds = await model.detect(video);
+              const persons = preds.filter(p => p.class === "person" && p.score > 0.45);
+              const bots = targets.filter(t => t.isBot);
+              const sx = canvas.width / (video.videoWidth || canvas.width);
+              const sy = canvas.height / (video.videoHeight || canvas.height);
 
-      /* ---------------------------------------------------------
-         AR COMBAT ENGINE & VFX
-      ---------------------------------------------------------- */
-      function resizeArena() {
-        arenaCanvas.width = window.innerWidth;
-        arenaCanvas.height = window.innerHeight;
-        aimX = arenaCanvas.width / 2;
-        aimY = arenaCanvas.height / 2;
-      }
-      window.addEventListener('resize', resizeArena);
-
-      function spawnPracticeTargets() {
-        const names = state.participants.length > 0
-          ? state.participants.map(p => p.name)
-          : ['VIKRAM_AR', 'RAVI_OP', 'KARTHIK_99'];
-        targets = names.map((name, i) => ({
-          id: i, name,
-          x: (0.2 + (i / Math.max(names.length, 1)) * 0.65) * window.innerWidth,
-          y: (0.38 + (i % 2) * 0.1) * window.innerHeight,
-          vx: (Math.random() > 0.5 ? 1 : -1) * (0.8 + Math.random() * 0.8),
-          scale: 0.95 + Math.random() * 0.2,
-          hp: 100, maxHp: 100, hits: 0, distance: Math.floor(8 + Math.random() * 18),
-          alive: true, flash: 0, isRealPerson: false
-        }));
-        updateHUD();
-      }
-
-      function updateHUD() {
-        const alive = targets.filter(t => t.alive).length;
-        document.getElementById('hud-alive-count').textContent = alive;
-        document.getElementById('hud-kills').textContent = state.kills;
-        document.getElementById('hud-total-hits').textContent = state.totalHits;
-        document.getElementById('hud-room-code').textContent = state.roomCode || (state.usePracticeMode ? 'PRACTICE' : 'LIVE AR');
-
-        if (state.usePracticeMode && alive === 0 && targets.length > 0 && loopActive) {
-          setTimeout(() => {
-            document.getElementById('vic-kills').textContent = state.kills;
-            document.getElementById('vic-hits').textContent = state.totalHits;
-            showModal(modalVictory, true);
-            audio.stopFlame();
-            state.isFiring = false;
-          }, 600);
+              const tracked = persons.map((p, idx) => {
+                const prev = targets.find(t => !t.isBot && t.id === "P" + idx);
+                return {
+                  id: "P" + idx,
+                  label: "TARGET " + (idx + 1),
+                  x: p.bbox[0] * sx,
+                  y: p.bbox[1] * sy,
+                  w: p.bbox[2] * sx,
+                  h: p.bbox[3] * sy,
+                  hp: prev ? prev.hp : 100,
+                  hits: prev ? prev.hits : 0,
+                  isBot: false
+                };
+              });
+              targets = [...tracked, ...bots];
+            } catch (e) {}
+          }, 420);
+        } catch (e) {
+          hudAi.textContent = "FALLBACK";
         }
       }
 
-      function spawnBloodBurst(x, y, amount = 18) {
-        for (let i = 0; i < amount; i++) {
+      function spawnBot() {
+        targets.push({
+          id: "BOT-" + Date.now(),
+          label: "BOT TARGET",
+          x: canvas.width * 0.25 + Math.random() * (canvas.width * 0.45),
+          y: canvas.height * 0.28 + Math.random() * 80,
+          w: 96,
+          h: 170,
+          hp: 100,
+          hits: 0,
+          isBot: true,
+          vx: (Math.random() > 0.5 ? 1 : -1) * 1.3
+        });
+      }
+
+      function spawnBurst(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
           const ang = Math.random() * Math.PI * 2;
-          const spd = 2 + Math.random() * 7;
+          const spd = 2 + Math.random() * 9;
           particles.push({
-            type: 'blood', x, y,
+            x, y,
             vx: Math.cos(ang) * spd,
-            vy: Math.sin(ang) * spd - 1.5,
-            r: 2 + Math.random() * 4.5,
-            life: 1, decay: 0.025 + Math.random() * 0.025,
-            color: Math.random() > 0.3 ? '#dc2626' : '#7f1d1d'
+            vy: Math.sin(ang) * spd,
+            life: 1,
+            size: 2 + Math.random() * 5,
+            color
           });
         }
       }
 
-      function spawnSparks(x, y, amount = 8) {
-        for (let i = 0; i < amount; i++) {
-          const ang = Math.random() * Math.PI * 2;
-          const spd = 3 + Math.random() * 6;
-          particles.push({
-            type: 'spark', x, y,
-            vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-            r: 1.5 + Math.random() * 2,
-            life: 1, decay: 0.05 + Math.random() * 0.04,
-            color: '#fde68a'
-          });
+      function fireWeapon() {
+        playSound(currentWeapon);
+        gameScreen.classList.remove("shake");
+        void gameScreen.offsetWidth;
+        gameScreen.classList.add("shake");
+
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2;
+        const w = WEAPONS[currentWeapon];
+
+        // Muzzle/weapon VFX
+        if (currentWeapon === "fire") {
+          spawnBurst(cx, cy, "#ff5500", 26);
+          spawnBurst(cx, cy, "#ffdd00", 14);
+        } else if (currentWeapon === "frag") {
+          spawnBurst(cx, cy, "#ff2200", 45);
+          spawnBurst(cx, cy, "#ffaa00", 30);
+        } else {
+          spawnBurst(cx, cy, w.color, 12);
         }
-      }
 
-      function spawnFlameParticle() {
-        const ox = window.innerWidth * 0.72;
-        const oy = window.innerHeight * 0.78;
-        const ang = Math.atan2(aimY - oy, aimX - ox) + (Math.random() - 0.5) * 0.25;
-        const spd = 12 + Math.random() * 8;
-        for (let i = 0; i < 4; i++) {
-          particles.push({
-            type: 'flame', x: ox, y: oy,
-            vx: Math.cos(ang) * spd + (Math.random() - 0.5) * 2,
-            vy: Math.sin(ang) * spd + (Math.random() - 0.5) * 2,
-            r: 14 + Math.random() * 18, life: 1, decay: 0.032 + Math.random() * 0.02
-          });
-        }
-      }
-
-      function triggerExplosion(x, y) {
-        audio.playExplosion();
-        const flash = document.getElementById('blast-flash');
-        flash.classList.remove('blast-flash-active');
-        void flash.offsetWidth;
-        flash.classList.add('blast-flash-active');
-
-        screenArena.classList.remove('shake-active');
-        void screenArena.offsetWidth;
-        screenArena.classList.add('shake-active');
-
-        for (let i = 0; i < 44; i++) {
-          const ang = Math.random() * Math.PI * 2;
-          const spd = 3 + Math.random() * 13;
-          particles.push({
-            type: i % 3 === 0 ? 'smoke' : 'flame', x, y,
-            vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 2,
-            r: 18 + Math.random() * 34, life: 1, decay: 0.016 + Math.random() * 0.018
-          });
-        }
-        spawnSparks(x, y, 20);
-
+        // Check target hit
+        let hitAny = false;
         targets.forEach(t => {
-          if (!t.alive) return;
-          const dist = Math.hypot(t.x - x, t.y - y);
-          if (dist < 220) damageTarget(t, Math.round(90 * (1 - dist / 260)), 'BOOM!');
-        });
-      }
-
-      function triggerHitmarker() {
-        audio.playHitmarker();
-        const hm = document.getElementById('hitmarker-x');
-        hm.classList.remove('hitmarker-active');
-        void hm.offsetWidth;
-        hm.classList.add('hitmarker-active');
-      }
-
-      function damageTarget(t, dmg, label = null) {
-        if (!t.alive) return;
-        t.hp = Math.max(0, t.hp - dmg);
-        t.hits += 1;
-        t.flash = 6;
-        state.totalHits += 1;
-        spawnBloodBurst(t.x, t.y, dmg > 50 ? 28 : 16);
-        triggerHitmarker();
-        floatTexts.push({
-          x: t.x + (Math.random() - 0.5) * 30,
-          y: t.y - 45,
-          text: label || `-${dmg}`,
-          color: label === 'HEADSHOT' ? '#fbbf24' : '#ef4444',
-          life: 1
-        });
-        if (t.hp <= 0) {
-          t.alive = false;
-          state.kills += 1;
-          spawnBloodBurst(t.x, t.y, 38);
-          showToast(`ELIMINATED ${t.name}!`, 'red');
-        }
-        updateHUD();
-      }
-
-      function fireWeapon(tx = aimX, ty = aimY) {
-        const w = WEAPONS[state.activeWeapon];
-        const now = performance.now();
-        if (now - state.lastShotTime < w.fireRate) return;
-        state.lastShotTime = now;
-
-        const fp = document.getElementById('fp-weapon');
-        fp.classList.remove('weapon-recoil');
-        void fp.offsetWidth;
-        fp.classList.add('weapon-recoil');
-
-        if (w.id === 'm4a1') audio.playRifle();
-        else if (w.id === 'awm') audio.playSniper();
-        else if (w.id === 'm1887') audio.playShotgun();
-        else if (w.id === 'inferno') {
-          audio.startFlame();
-          spawnFlameParticle();
-        } else if (w.id === 'frag') {
-          audio.playBeep();
-          grenades.push({ x: window.innerWidth * 0.65, y: window.innerHeight * 0.78, tx, ty, progress: 0 });
-          return;
-        }
-
-        const pellets = w.pellets || 1;
-        for (let p = 0; p < pellets; p++) {
-          const sx = tx + (Math.random() - 0.5) * w.spread;
-          const sy = ty + (Math.random() - 0.5) * w.spread;
-          let hit = false;
-          for (const t of targets) {
-            if (!t.alive) continue;
-            const hw = t.isRealPerson ? t.bw * 0.55 : 48 * t.scale;
-            const hh = t.isRealPerson ? t.bh * 0.55 : 48 * t.scale;
-            if (Math.abs(t.x - sx) <= hw && Math.abs(t.y - sy) <= hh) {
-              const isHead = t.isRealPerson ? sy < t.y - t.bh * 0.25 : sy < t.y - 18 * t.scale;
-              damageTarget(t, isHead && w.id !== 'inferno' ? Math.round(w.damage * 1.5) : w.damage, isHead && w.id !== 'inferno' ? 'HEADSHOT' : null);
-              hit = true;
-              break;
+          const hit = currentWeapon === "frag" ||
+            (cx >= t.x - w.spread && cx <= t.x + t.w + w.spread &&
+             cy >= t.y - w.spread && cy <= t.y + t.h + w.spread);
+          if (hit) {
+            hitAny = true;
+            t.hits += 1;
+            t.hp = Math.max(0, t.hp - w.dmg);
+            spawnBurst(t.x + t.w / 2, t.y + t.h / 2, "#d90404", 22);
+            if (t.hp <= 0) {
+              setTimeout(() => { t.hp = 100; t.hits = 0; }, 1200);
             }
           }
-          if (!hit && w.id !== 'inferno') spawnSparks(sx, sy, 5);
-        }
-      }
-
-      function drawTarget(t) {
-        ctx.save();
-        if (t.isRealPerson) {
-          const hw = t.bw / 2;
-          const hh = t.bh / 2;
-          const corner = Math.max(16, Math.min(34, t.bw * 0.18));
-          ctx.strokeStyle = t.flash > 0 ? '#ef4444' : '#f59e0b';
-          ctx.lineWidth = t.flash > 0 ? 3.5 : 2.5;
-          ctx.beginPath();
-          ctx.moveTo(t.x - hw, t.y - hh + corner); ctx.lineTo(t.x - hw, t.y - hh); ctx.lineTo(t.x - hw + corner, t.y - hh);
-          ctx.moveTo(t.x + hw - corner, t.y - hh); ctx.lineTo(t.x + hw, t.y - hh); ctx.lineTo(t.x + hw, t.y - hh + corner);
-          ctx.moveTo(t.x - hw, t.y + hh - corner); ctx.lineTo(t.x - hw, t.y + hh); ctx.lineTo(t.x - hw + corner, t.y + hh);
-          ctx.moveTo(t.x + hw - corner, t.y + hh); ctx.lineTo(t.x + hw, t.y + hh); ctx.lineTo(t.x + hw, t.y + hh - corner);
-          ctx.stroke();
-
-          if (t.flash > 0) {
-            ctx.fillStyle = 'rgba(239, 68, 68, 0.26)';
-            ctx.fillRect(t.x - hw, t.y - hh, t.bw, t.bh);
-          }
-
-          const hudY = Math.max(76, t.y - hh - 42);
-          ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
-          ctx.fillRect(t.x - 52, hudY, 104, 38);
-          ctx.font = 'bold 11px "Chakra Petch", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillStyle = '#f8fafc';
-          ctx.fillText(t.name, t.x, hudY + 13);
-          ctx.fillStyle = '#334155';
-          ctx.fillRect(t.x - 42, hudY + 18, 84, 6);
-          const hpPct = t.hp / t.maxHp;
-          ctx.fillStyle = hpPct > 0.5 ? '#22c55e' : hpPct > 0.25 ? '#f59e0b' : '#ef4444';
-          ctx.fillRect(t.x - 42, hudY + 18, 84 * hpPct, 6);
-          ctx.font = '10px "Chakra Petch", sans-serif';
-          ctx.fillStyle = '#fbbf24';
-          ctx.fillText(`HP: ${t.hp} | HITS: ${t.hits}`, t.x, hudY + 34);
-          ctx.restore();
-          if (t.flash > 0) t.flash--;
-          return;
-        }
-
-        ctx.translate(t.x, t.y);
-        ctx.scale(t.scale, t.scale);
-        ctx.fillStyle = t.flash > 0 ? '#ef4444' : 'rgba(15, 23, 42, 0.88)';
-        ctx.strokeStyle = t.flash > 0 ? '#fef2f2' : '#f59e0b';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.roundRect(-24, -12, 48, 66, 10);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.arc(0, -30, 16, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(-10, -34, 20, 5);
-
-        ctx.fillStyle = 'rgba(2, 6, 23, 0.84)';
-        ctx.fillRect(-48, -94, 96, 36);
-        ctx.font = 'bold 11px "Chakra Petch", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillText(t.name, 0, -80);
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(-38, -73, 76, 6);
-        const hpPct = t.hp / t.maxHp;
-        ctx.fillStyle = hpPct > 0.5 ? '#22c55e' : hpPct > 0.25 ? '#f59e0b' : '#ef4444';
-        ctx.fillRect(-38, -73, 76 * hpPct, 6);
-        ctx.font = '10px "Chakra Petch", sans-serif';
-        ctx.fillStyle = '#fbbf24';
-        ctx.fillText(`HITS: ${t.hits} | ${t.distance}m`, 0, -61);
-        ctx.restore();
-        if (t.flash > 0) t.flash--;
-      }
-
-      function arenaLoop() {
-        if (!loopActive) return;
-        ctx.clearRect(0, 0, arenaCanvas.width, arenaCanvas.height);
-
-        if (state.isFiring && WEAPONS[state.activeWeapon].auto) fireWeapon(aimX, aimY);
-
-        targets.forEach(t => {
-          if (!t.alive) return;
-          if (!t.isRealPerson) {
-            t.x += t.vx;
-            if (t.x < 70 || t.x > arenaCanvas.width - 70) t.vx *= -1;
-          }
-          drawTarget(t);
         });
 
-        for (let i = grenades.length - 1; i >= 0; i--) {
-          const g = grenades[i];
-          g.progress += 0.032;
-          const x = g.x + (g.tx - g.x) * g.progress;
-          const y = g.y + (g.ty - g.y) * g.progress - Math.sin(g.progress * Math.PI) * 140;
-          ctx.fillStyle = '#14532d';
-          ctx.strokeStyle = '#ef4444';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(x, y, 10, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-          if (g.progress >= 1) {
-            triggerExplosion(g.tx, g.ty);
-            grenades.splice(i, 1);
-          }
+        if (hitAny) {
+          hitMarkerTimer = 10;
+          if (channel) channel.postMessage({ type: "HIT", room: currentRoom });
         }
+      }
 
-        for (let i = particles.length - 1; i >= 0; i--) {
-          const p = particles[i];
+      function renderLoop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Draw targets & health bars
+        targets.forEach(t => {
+          if (t.isBot) {
+            t.x += t.vx;
+            if (t.x < 10 || t.x + t.w > canvas.width - 10) t.vx *= -1;
+            ctx.fillStyle = "rgba(255, 59, 48, 0.14)";
+            ctx.fillRect(t.x, t.y, t.w, t.h);
+          }
+
+          ctx.strokeStyle = "#ff3b30";
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(t.x, t.y, t.w, t.h);
+
+          // Health bar
+          const barW = Math.max(70, t.w);
+          ctx.fillStyle = "rgba(0,0,0,0.7)";
+          ctx.fillRect(t.x, t.y - 22, barW, 8);
+          ctx.fillStyle = t.hp > 40 ? "#22c55e" : "#ff3b30";
+          ctx.fillRect(t.x, t.y - 22, (t.hp / 100) * barW, 8);
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 11px sans-serif";
+          ctx.fillText(`${t.label} | HP:${t.hp} | HITS:${t.hits}`, t.x, t.y - 28);
+        });
+
+        // Draw particles (blood/fire/explosion)
+        particles = particles.filter(p => p.life > 0.03);
+        particles.forEach(p => {
           p.x += p.vx;
           p.y += p.vy;
-          if (p.type === 'blood') p.vy += 0.25;
-          p.life -= p.decay;
-          if (p.life <= 0) { particles.splice(i, 1); continue; }
-          ctx.save();
-          ctx.globalAlpha = Math.max(0, p.life);
-          if (p.type === 'flame') {
-            ctx.globalCompositeOperation = 'lighter';
-            const grad = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, p.r);
-            grad.addColorStop(0, '#fef08a');
-            grad.addColorStop(0.45, '#f97316');
-            grad.addColorStop(1, 'rgba(220,38,38,0)');
-            ctx.fillStyle = grad;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-            ctx.fill();
-          } else if (p.type === 'smoke') {
-            ctx.fillStyle = 'rgba(30,41,59,0.7)';
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-            ctx.fill();
-          } else {
-            ctx.fillStyle = p.color;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-            ctx.fill();
-          }
-          ctx.restore();
+          p.life -= 0.035;
+          ctx.globalAlpha = p.life;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        // Hitmarker flash
+        if (hitMarkerTimer > 0) {
+          hitMarkerTimer--;
+          const cx = canvas.width / 2, cy = canvas.height / 2;
+          ctx.strokeStyle = "#ff3b30";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(cx - 14, cy - 14); ctx.lineTo(cx - 6, cy - 6);
+          ctx.moveTo(cx + 14, cy - 14); ctx.lineTo(cx + 6, cy - 6);
+          ctx.moveTo(cx - 14, cy + 14); ctx.lineTo(cx - 6, cy + 6);
+          ctx.moveTo(cx + 14, cy + 14); ctx.lineTo(cx + 6, cy + 6);
+          ctx.stroke();
         }
 
-        for (let i = floatTexts.length - 1; i >= 0; i--) {
-          const ft = floatTexts[i];
-          ft.y -= 1.4;
-          ft.life -= 0.025;
-          if (ft.life <= 0) { floatTexts.splice(i, 1); continue; }
-          ctx.save();
-          ctx.globalAlpha = ft.life;
-          ctx.font = 'bold 18px "Chakra Petch", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillStyle = ft.color;
-          ctx.fillText(ft.text, ft.x, ft.y);
-          ctx.restore();
-        }
-
-        requestAnimationFrame(arenaLoop);
+        animId = requestAnimationFrame(renderLoop);
       }
 
-      function startArenaMatch() {
-        showModal(modalRoom, false);
-        showModal(modalVictory, false);
-        showScreen(screenArena);
-        state.kills = 0;
-        state.totalHits = 0;
-        state.usePracticeMode = false;
-        particles = [];
-        floatTexts = [];
-        grenades = [];
-        trackedPersons = [];
-        targets = [];
-        resizeArena();
-        renderWeaponSVG(state.activeWeapon);
-        initCamera();
-        loopActive = true;
-        arenaLoop();
+      async function enterGame(roomName) {
+        currentRoom = roomName || "SOLO";
+        hudRoom.textContent = currentRoom;
+        setupChannel(currentRoom);
+        showScreen(gameScreen);
+        initAudio();
+        await startCamera();
+        startGPS();
+        loadPersonAI();
+        if (!animId) renderLoop();
       }
 
-      /* ---------------------------------------------------------
-         GUARANTEED BUTTON EVENT HANDLERS
-      ---------------------------------------------------------- */
-      document.getElementById('btn-splash-start').addEventListener('click', () => {
-        audio.init();
-        audio.playClick();
-        showScreen(screenMenu);
+      function exitGame() {
+        if (stream) stream.getTracks().forEach(t => t.stop());
+        if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
+        if (detectTimer) clearInterval(detectTimer);
+        if (animId) { cancelAnimationFrame(animId); animId = null; }
+        showScreen(menuScreen);
+      }
+
+      // BUTTON EVENTS
+      document.getElementById("btn-start").addEventListener("click", () => {
+        initAudio();
+        showScreen(menuScreen);
+      });
+      document.getElementById("btn-solo").addEventListener("click", () => enterGame("SOLO"));
+      document.getElementById("btn-create-room").addEventListener("click", () => {
+        const code = "RC-" + Math.floor(1000 + Math.random() * 9000);
+        roomInput.value = code;
+        roomStatus.textContent = "Room Created: " + code;
+        enterGame(code);
+      });
+      document.getElementById("btn-join-room").addEventListener("click", () => {
+        const code = (roomInput.value || "RC-1001").trim().toUpperCase();
+        roomStatus.textContent = "Joined Room: " + code;
+        enterGame(code);
+      });
+      document.getElementById("fire-btn").addEventListener("click", fireWeapon);
+      document.getElementById("btn-spawn-bot").addEventListener("click", spawnBot);
+      document.getElementById("btn-exit").addEventListener("click", exitGame);
+      document.getElementById("btn-retry-perms").addEventListener("click", () => {
+        startCamera();
+        startGPS();
+      });
+      document.getElementById("btn-close-perm").addEventListener("click", () => {
+        permOverlay.style.display = "none";
+        if (targets.length === 0) spawnBot();
       });
 
-      const toggleSound = () => {
-        const on = audio.toggle();
-        document.getElementById('menu-sound-label').textContent = on ? 'SFX ON' : 'MUTED';
-        showToast(on ? 'Audio Enabled' : 'Audio Muted', on ? 'emerald' : 'amber');
-      };
-      document.getElementById('btn-menu-sound').addEventListener('click', toggleSound);
-      document.getElementById('btn-arena-sound').addEventListener('click', toggleSound);
-
-      document.getElementById('btn-solo-arena').addEventListener('click', () => {
-        audio.playClick();
-        state.roomCode = null;
-        state.participants = [
-          { id: 'b1', name: 'VIKRAM_AR', isBot: true },
-          { id: 'b2', name: 'RAVI_OP', isBot: true },
-          { id: 'b3', name: 'SIVA_PRO', isBot: true }
-        ];
-        startArenaMatch();
-      });
-
-      document.getElementById('btn-open-room').addEventListener('click', () => {
-        audio.playClick();
-        showModal(modalRoom, true);
-      });
-      document.getElementById('btn-close-room').addEventListener('click', () => {
-        audio.playClick();
-        showModal(modalRoom, false);
-      });
-      document.getElementById('btn-toggle-join').addEventListener('click', () => {
-        audio.playClick();
-        const box = document.getElementById('join-code-box');
-        box.style.display = box.style.display === 'none' ? 'block' : 'none';
-      });
-
-      document.getElementById('btn-create-room').addEventListener('click', () => {
-        audio.playClick();
-        state.playerName = document.getElementById('input-player-name').value.trim() || 'Commander';
-        state.roomCode = `RC-${Math.floor(1000 + Math.random() * 9000)}`;
-        state.participants = [
-          { id: 'p_' + Math.random().toString(36).slice(2, 7), name: state.playerName, isBot: false },
-          { id: 'bot_1', name: 'KUMAR_BOT', isBot: true }
-        ];
-        document.getElementById('display-room-code').textContent = state.roomCode;
-        document.getElementById('room-setup-view').style.display = 'none';
-        document.getElementById('room-lobby-view').style.display = 'block';
-        renderLobbyPlayers();
-        broadcastRoom();
-        showToast(`Room ${state.roomCode} Created!`, 'emerald');
-      });
-
-      document.getElementById('btn-join-room').addEventListener('click', () => {
-        audio.playClick();
-        const code = document.getElementById('input-room-code').value.trim().toUpperCase();
-        if (code.length < 4) { showToast('Enter a valid room code', 'red'); return; }
-        state.playerName = document.getElementById('input-player-name').value.trim() || 'Soldier';
-        state.roomCode = code;
-        const me = { id: 'p_' + Math.random().toString(36).slice(2, 7), name: state.playerName, isBot: false };
-        state.participants = [me];
-        document.getElementById('display-room-code').textContent = code;
-        document.getElementById('room-setup-view').style.display = 'none';
-        document.getElementById('room-lobby-view').style.display = 'block';
-        renderLobbyPlayers();
-        try {
-          if (roomChannel) roomChannel.postMessage({ type: 'JOIN_REQUEST', roomCode: code, player: me });
-        } catch (e) {}
-        showToast(`Joined Room ${code}`, 'emerald');
-      });
-
-      document.getElementById('btn-add-bot').addEventListener('click', () => {
-        audio.playClick();
-        const names = ['ARJUN_OP', 'SAI_PRO', 'TEJA_99', 'NANI_AR', 'ROHIT_X'];
-        state.participants.push({ id: 'bot_' + Date.now(), name: names[Math.floor(Math.random() * names.length)], isBot: true });
-        renderLobbyPlayers();
-        broadcastRoom();
-      });
-
-      document.getElementById('btn-copy-code').addEventListener('click', () => {
-        audio.playClick();
-        try {
-          const el = document.createElement('textarea');
-          el.value = state.roomCode || '';
-          document.body.appendChild(el);
-          el.select();
-          document.execCommand('copy');
-          document.body.removeChild(el);
-          showToast(`Copied ${state.roomCode}!`, 'emerald');
-        } catch (e) {}
-      });
-
-      document.getElementById('btn-leave-room').addEventListener('click', () => {
-        audio.playClick();
-        state.roomCode = null;
-        document.getElementById('room-lobby-view').style.display = 'none';
-        document.getElementById('room-setup-view').style.display = 'block';
-      });
-
-      document.getElementById('btn-launch-match').addEventListener('click', () => {
-        audio.playClick();
-        try {
-          if (roomChannel && state.roomCode) roomChannel.postMessage({ type: 'LAUNCH', roomCode: state.roomCode });
-        } catch (e) {}
-        startArenaMatch();
-      });
-
-      document.getElementById('btn-retry-camera').addEventListener('click', () => {
-        audio.playClick();
-        state.usePracticeMode = false;
-        initCamera();
-      });
-
-      document.getElementById('btn-manual-demo').addEventListener('click', () => {
-        audio.playClick();
-        state.usePracticeMode = true;
-        initCamera();
-      });
-
-      document.getElementById('btn-switch-cam').addEventListener('click', () => {
-        audio.playClick();
-        state.usePracticeMode = false;
-        state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
-        initCamera();
-      });
-
-      document.querySelectorAll('.weapon-slot').forEach(btn => {
-        btn.addEventListener('click', () => {
-          audio.playClick();
-          audio.stopFlame();
-          document.querySelectorAll('.weapon-slot').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          state.activeWeapon = Number(btn.dataset.weapon);
-          renderWeaponSVG(state.activeWeapon);
-          showToast(`${WEAPONS[state.activeWeapon].name} (∞)`, 'amber');
+      document.querySelectorAll(".wpn-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".wpn-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          currentWeapon = btn.dataset.wpn;
         });
       });
-
-      arenaCanvas.addEventListener('pointerdown', (e) => {
-        aimX = e.clientX;
-        aimY = e.clientY;
-        state.isFiring = true;
-        fireWeapon(aimX, aimY);
-      });
-      arenaCanvas.addEventListener('pointermove', (e) => {
-        aimX = e.clientX;
-        aimY = e.clientY;
-      });
-      window.addEventListener('pointerup', () => {
-        state.isFiring = false;
-        audio.stopFlame();
-      });
-
-      const fireBtn = document.getElementById('btn-fire-touch');
-      fireBtn.addEventListener('pointerdown', (e) => {
-        e.stopPropagation();
-        state.isFiring = true;
-        fireWeapon(aimX, aimY);
-      });
-      fireBtn.addEventListener('pointerup', (e) => {
-        e.stopPropagation();
-        state.isFiring = false;
-        audio.stopFlame();
-      });
-
-      const exitArena = () => {
-        audio.playClick();
-        audio.stopFlame();
-        loopActive = false;
-        stopCamera();
-        showModal(modalVictory, false);
-        showModal(camErrOverlay, false);
-        showScreen(screenMenu);
-      };
-      document.getElementById('btn-exit-arena').addEventListener('click', exitArena);
-      document.getElementById('btn-vic-menu').addEventListener('click', exitArena);
-
-      document.getElementById('btn-respawn').addEventListener('click', () => {
-        audio.playClick();
-        showModal(modalVictory, false);
-        state.kills = 0;
-        state.totalHits = 0;
-        spawnPracticeTargets();
-      });
-
-      initSplashParticles();
     });
   </script>
 </body>
